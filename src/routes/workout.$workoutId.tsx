@@ -1,0 +1,917 @@
+import { useAutoAnimate } from '@formkit/auto-animate/react';
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { useLiveQuery } from 'dexie-react-hooks';
+import {
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  Link2,
+  Pencil,
+  Pin,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { useState } from 'react';
+
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '#/components/ui/alert-dialog.tsx';
+import { Button } from '#/components/ui/button.tsx';
+import { Input } from '#/components/ui/input.tsx';
+import { Label } from '#/components/ui/label.tsx';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '#/components/ui/select.tsx';
+import { Textarea } from '#/components/ui/textarea.tsx';
+import {
+  CATEGORIES,
+  type Category,
+  type Exercise,
+  type Unit,
+  type WorkoutSet,
+} from '#/domain/types.ts';
+import {
+  customExerciseInputSchema,
+  referenceInputSchema,
+  setInputSchema,
+} from '#/domain/validation.ts';
+import {
+  DuplicateExerciseNameError,
+  exerciseRepository,
+  filterCatalog,
+} from '#/repositories/exercise-repository.ts';
+import { workoutRepository } from '#/repositories/workout-repository.ts';
+import type { BlockView } from '#/repositories/workout-repository.ts';
+
+export const Route = createFileRoute('/workout/$workoutId')({ component: WorkoutScreen });
+
+function WorkoutScreen() {
+  const { workoutId } = Route.useParams();
+  const navigate = useNavigate();
+  // Edit mode walls editing behind an intentional tap; the read-only history view
+  // (slice 02) is the default. Applies to finished and in-progress workouts alike.
+  const [editing, setEditing] = useState(false);
+  // 'loading' sentinel distinguishes "still reading" from "not found / deleted".
+  const view = useLiveQuery(
+    () => workoutRepository.getWorkoutView(workoutId),
+    [workoutId],
+    'loading' as const,
+  );
+  const [blocksParent] = useAutoAnimate();
+
+  if (view === 'loading') {
+    return <main className="mx-auto max-w-md px-5 py-10 text-muted-foreground">Loading…</main>;
+  }
+
+  if (!view) {
+    return (
+      <main className="mx-auto flex max-w-md flex-col gap-4 px-5 py-10">
+        <p className="text-muted-foreground">Workout not found.</p>
+        <Link to="/" className="text-primary underline-offset-4 hover:underline">
+          Back to home
+        </Link>
+      </main>
+    );
+  }
+
+  const { workout, blocks } = view;
+  const finished = workout.finishedAt !== null;
+  // The append/add affordances: always for an in-progress session, and in edit mode.
+  const showAppend = !finished || editing;
+
+  async function handleFinish() {
+    await workoutRepository.finishWorkout(workoutId);
+    await navigate({ to: '/' });
+  }
+
+  async function handleDelete() {
+    await workoutRepository.deleteWorkout(workoutId);
+    await navigate({ to: '/' });
+  }
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-5 py-6">
+      <header className="flex items-center justify-between gap-3">
+        <Link
+          to="/"
+          aria-label="Back to home"
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-accent"
+        >
+          <ArrowLeft className="size-5" />
+        </Link>
+        <div className="flex-1 text-center">
+          {editing ? (
+            <Input
+              type="date"
+              aria-label="Workout date"
+              value={workout.date}
+              onChange={(e) => {
+                if (e.target.value)
+                  void workoutRepository.updateWorkoutDate(workoutId, e.target.value);
+              }}
+              className="mx-auto w-40 text-center"
+            />
+          ) : (
+            <p className="font-semibold">{workout.date}</p>
+          )}
+          <p className="text-xs text-muted-foreground uppercase">
+            {workout.unit}
+            {finished ? ' · finished' : ' · in progress'}
+          </p>
+        </div>
+        {editing ? (
+          <Button size="sm" variant="secondary" onClick={() => setEditing(false)}>
+            Done
+          </Button>
+        ) : (
+          <div className="flex shrink-0 items-center gap-1">
+            {finished ? (
+              <span className="inline-flex size-9 items-center justify-center text-green-600">
+                <Check className="size-5" />
+              </span>
+            ) : (
+              <Button size="sm" onClick={handleFinish}>
+                Finish
+              </Button>
+            )}
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label="Edit workout"
+              onClick={() => setEditing(true)}
+            >
+              <Pencil />
+            </Button>
+          </div>
+        )}
+      </header>
+
+      {finished && !editing ? (
+        // Read-only detail: show the note only when present, as plain text.
+        workout.note ? (
+          <p className="whitespace-pre-wrap rounded-lg border bg-muted/30 p-3 text-sm">
+            {workout.note}
+          </p>
+        ) : null
+      ) : (
+        <Textarea
+          placeholder="Session note (optional)"
+          defaultValue={workout.note ?? ''}
+          onBlur={(e) => void workoutRepository.updateWorkoutNote(workoutId, e.target.value)}
+        />
+      )}
+
+      <div ref={blocksParent} className="flex flex-col gap-4">
+        {blocks.map((block, i) => (
+          <BlockCard
+            key={block.block.id}
+            block={block}
+            unit={workout.unit}
+            editing={editing}
+            showAppend={showAppend}
+            canMoveUp={i > 0}
+            canMoveDown={i < blocks.length - 1}
+          />
+        ))}
+      </div>
+
+      {showAppend && <AddExercise workoutId={workoutId} />}
+
+      {editing && (
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="destructive" size="lg">
+              <Trash2 /> Delete workout
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete this workout?</AlertDialogTitle>
+              <AlertDialogDescription>
+                It will be removed from your history. This can&rsquo;t be undone here.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleDelete}
+                className="bg-destructive text-white hover:bg-destructive/90"
+              >
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+    </main>
+  );
+}
+
+function BlockCard({
+  block,
+  unit,
+  editing,
+  showAppend,
+  canMoveUp,
+  canMoveDown,
+}: {
+  block: BlockView;
+  unit: Unit;
+  editing: boolean;
+  showAppend: boolean;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+}) {
+  const lastSet = block.sets.at(-1);
+  const [setsParent] = useAutoAnimate();
+  // Previous performance ("last time"): the most recent prior Sets for this
+  // Exercise, drawn from finished Workouts. Read-only display + seed source.
+  const previousPerformance = useLiveQuery(
+    () => workoutRepository.getPreviousPerformance(block.block.exerciseId, block.block.workoutId),
+    [block.block.exerciseId, block.block.workoutId],
+  );
+  const firstPrevious = previousPerformance?.[0];
+  // The draft seeds from the row above (clone the last Set); for the first Set,
+  // from last time's first Set when there is history; otherwise blank.
+  const seed = lastSet ?? firstPrevious;
+
+  return (
+    <section className="flex flex-col gap-3 rounded-lg border p-4">
+      <div className="flex items-center gap-2">
+        <h2 className="flex-1 font-semibold">{block.exercise?.name ?? 'Unknown exercise'}</h2>
+        {editing && (
+          <div className="flex items-center gap-1">
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label="Move exercise up"
+              disabled={!canMoveUp}
+              onClick={() => void workoutRepository.moveBlock(block.block.id, 'up')}
+            >
+              <ChevronUp />
+            </Button>
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label="Move exercise down"
+              disabled={!canMoveDown}
+              onClick={() => void workoutRepository.moveBlock(block.block.id, 'down')}
+            >
+              <ChevronDown />
+            </Button>
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label="Remove exercise"
+              className="text-destructive hover:text-destructive"
+              onClick={() => void workoutRepository.removeBlock(block.block.id)}
+            >
+              <Trash2 />
+            </Button>
+          </div>
+        )}
+      </div>
+
+      <BlockReferences exerciseId={block.block.exerciseId} />
+
+      {showAppend && previousPerformance && previousPerformance.length > 0 && (
+        <p className="text-xs text-muted-foreground">
+          Last time:{' '}
+          <span className="tabular-nums">
+            {previousPerformance.map((s) => `${s.weight}×${s.reps}`).join(', ')}
+          </span>
+        </p>
+      )}
+
+      {block.sets.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No sets yet.</p>
+      ) : (
+        <ol ref={setsParent} className="flex flex-col gap-1">
+          {block.sets.map((set, i) =>
+            editing ? (
+              <EditableSetRow
+                key={set.id}
+                set={set}
+                index={i}
+                canMoveUp={i > 0}
+                canMoveDown={i < block.sets.length - 1}
+              />
+            ) : (
+              <li key={set.id} className="flex items-baseline gap-3 text-sm">
+                <span className="w-5 text-right tabular-nums text-muted-foreground">{i + 1}</span>
+                <span className="tabular-nums">
+                  {set.weight} {unit} × {set.reps}
+                </span>
+              </li>
+            ),
+          )}
+        </ol>
+      )}
+
+      {showAppend && (
+        // Re-keyed on the seed's id so the draft re-seeds when a Set is committed
+        // (clone the row above) or when last-time history loads in for the first Set.
+        <SetEntry key={seed?.id ?? 'first'} blockId={block.block.id} seed={seed} />
+      )}
+    </section>
+  );
+}
+
+/**
+ * The Exercise's how-to links (slice 07), as a collapsible disclosure on the
+ * BlockCard. Shows curated shipped References (read-only) merged with the user's
+ * own; tapping one opens it externally. View and manage are always available —
+ * references are per-Exercise preferences, not Workout data, so the workout's
+ * finished/edit state doesn't gate them. Only the user's own References can be
+ * removed; shipped ones are a read-only baseline.
+ */
+function BlockReferences({ exerciseId }: { exerciseId: string }) {
+  const [open, setOpen] = useState(false);
+  const references = useLiveQuery(() => exerciseRepository.getReferences(exerciseId), [exerciseId]);
+  const count = references?.length ?? 0;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex items-center gap-1.5 self-start text-xs text-muted-foreground hover:text-foreground"
+      >
+        <Link2 className="size-3.5" />
+        References{count > 0 ? ` (${count})` : ''}
+        {open ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+      </button>
+
+      {open && (
+        <div className="flex flex-col gap-2 rounded-md border bg-muted/20 p-3">
+          {count === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              No references yet. Add a how-to link to remember your form.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-1.5">
+              {references!.map((ref) => (
+                <li
+                  key={ref.source === 'user' ? ref.id : `shipped:${ref.url}`}
+                  className="flex items-center gap-2 text-sm"
+                >
+                  <a
+                    href={ref.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex min-w-0 flex-1 items-center gap-1.5 text-primary underline-offset-4 hover:underline"
+                  >
+                    <ExternalLink className="size-3.5 shrink-0" />
+                    <span className="truncate">{ref.label ?? ref.url}</span>
+                  </a>
+                  {ref.source === 'user' && (
+                    <Button
+                      size="icon-xs"
+                      variant="ghost"
+                      aria-label={`Remove reference ${ref.label ?? ref.url}`}
+                      className="text-muted-foreground hover:text-destructive"
+                      onClick={() => void exerciseRepository.removeReference(exerciseId, ref.id)}
+                    >
+                      <X />
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          <AddReferenceForm exerciseId={exerciseId} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Inline form to attach a how-to link (slice 07): a required http(s) URL and an
+ * optional label. Clears on success so several can be added in a row. */
+function AddReferenceForm({ exerciseId }: { exerciseId: string }) {
+  const [url, setUrl] = useState('');
+  const [label, setLabel] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleAdd(e: React.FormEvent) {
+    e.preventDefault();
+    const parsed = referenceInputSchema.safeParse({ url, label });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? 'Enter a valid http(s) link');
+      return;
+    }
+    setError(null);
+    await exerciseRepository.addReference(exerciseId, parsed.data);
+    setUrl('');
+    setLabel('');
+  }
+
+  return (
+    <form onSubmit={handleAdd} className="flex flex-col gap-2 border-t pt-2">
+      <Input
+        type="url"
+        inputMode="url"
+        aria-label="Reference link"
+        placeholder="https://… (how-to link)"
+        value={url}
+        onChange={(e) => {
+          setUrl(e.target.value);
+          setError(null);
+        }}
+        className="h-8"
+      />
+      <div className="flex items-center gap-2">
+        <Input
+          aria-label="Reference label (optional)"
+          placeholder="Label (optional)"
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          className="h-8 flex-1"
+        />
+        <Button type="submit" size="sm" variant="secondary">
+          <Plus /> Add
+        </Button>
+      </div>
+      {error && <p className="text-xs text-destructive">{error}</p>}
+    </form>
+  );
+}
+
+/** One Set rendered as inline weight/reps inputs (commits on blur), with reorder + remove. */
+function EditableSetRow({
+  set,
+  index,
+  canMoveUp,
+  canMoveDown,
+}: {
+  set: WorkoutSet;
+  index: number;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+}) {
+  const [weight, setWeight] = useState(String(set.weight));
+  const [reps, setReps] = useState(String(set.reps));
+
+  function commit() {
+    const parsed = setInputSchema.safeParse({ weight: Number(weight), reps: Number(reps) });
+    if (!parsed.success) {
+      // Reject the invalid edit and snap back to the persisted values.
+      setWeight(String(set.weight));
+      setReps(String(set.reps));
+      return;
+    }
+    if (parsed.data.weight !== set.weight || parsed.data.reps !== set.reps) {
+      void workoutRepository.updateSet(set.id, parsed.data);
+    }
+  }
+
+  return (
+    <li className="flex items-center gap-2 text-sm">
+      <span className="w-5 text-right tabular-nums text-muted-foreground">{index + 1}</span>
+      <Input
+        type="number"
+        inputMode="decimal"
+        step="any"
+        min="0"
+        aria-label="Weight"
+        value={weight}
+        onChange={(e) => setWeight(e.target.value)}
+        onBlur={commit}
+        className="h-8 flex-1"
+      />
+      <span className="text-muted-foreground">×</span>
+      <Input
+        type="number"
+        inputMode="numeric"
+        step="1"
+        min="0"
+        aria-label="Reps"
+        value={reps}
+        onChange={(e) => setReps(e.target.value)}
+        onBlur={commit}
+        className="h-8 flex-1"
+      />
+      <Button
+        size="icon-xs"
+        variant="ghost"
+        aria-label="Move set up"
+        disabled={!canMoveUp}
+        onClick={() => void workoutRepository.moveSet(set.id, 'up')}
+      >
+        <ChevronUp />
+      </Button>
+      <Button
+        size="icon-xs"
+        variant="ghost"
+        aria-label="Move set down"
+        disabled={!canMoveDown}
+        onClick={() => void workoutRepository.moveSet(set.id, 'down')}
+      >
+        <ChevronDown />
+      </Button>
+      <Button
+        size="icon-xs"
+        variant="ghost"
+        aria-label="Remove set"
+        className="text-destructive hover:text-destructive"
+        onClick={() => void workoutRepository.removeSet(set.id)}
+      >
+        <Trash2 />
+      </Button>
+    </li>
+  );
+}
+
+function SetEntry({
+  blockId,
+  seed,
+}: {
+  blockId: string;
+  seed: { weight: number; reps: number } | undefined;
+}) {
+  const [weight, setWeight] = useState(seed ? String(seed.weight) : '');
+  const [reps, setReps] = useState(seed ? String(seed.reps) : '');
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleAdd(e: React.FormEvent) {
+    e.preventDefault();
+    const parsed = setInputSchema.safeParse({ weight: Number(weight), reps: Number(reps) });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? 'Enter a valid weight and reps');
+      return;
+    }
+    setError(null);
+    await workoutRepository.addSet(blockId, parsed.data);
+    // The block's live view updates, remounting this form seeded from the new set.
+  }
+
+  return (
+    <form onSubmit={handleAdd} className="flex flex-col gap-2">
+      <div className="flex items-end gap-2">
+        <div className="flex flex-1 flex-col gap-1">
+          <Label htmlFor={`${blockId}-weight`}>Weight</Label>
+          <Input
+            id={`${blockId}-weight`}
+            type="number"
+            inputMode="decimal"
+            step="any"
+            min="0"
+            placeholder="0"
+            value={weight}
+            onChange={(e) => setWeight(e.target.value)}
+          />
+        </div>
+        <div className="flex flex-1 flex-col gap-1">
+          <Label htmlFor={`${blockId}-reps`}>Reps</Label>
+          <Input
+            id={`${blockId}-reps`}
+            type="number"
+            inputMode="numeric"
+            step="1"
+            min="0"
+            placeholder="0"
+            value={reps}
+            onChange={(e) => setReps(e.target.value)}
+          />
+        </div>
+        <Button type="submit" variant="secondary">
+          <Plus /> Add set
+        </Button>
+      </div>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+    </form>
+  );
+}
+
+function AddExercise({ workoutId }: { workoutId: string }) {
+  const [picking, setPicking] = useState(false);
+
+  if (!picking) {
+    return (
+      <Button variant="outline" size="lg" onClick={() => setPicking(true)}>
+        <Plus /> Add exercise
+      </Button>
+    );
+  }
+
+  return <ExercisePicker workoutId={workoutId} onClose={() => setPicking(false)} />;
+}
+
+/**
+ * Pinned-first picker (slice 04, extended in slices 06 & 08). Default view = the
+ * user's pinned Exercises (a short list). Two browse controls reach the full
+ * catalog (slice 08): the always-on search box (by name) and a row of category
+ * chips. "All" + empty search keeps the short list; a chip or a query opens the
+ * full catalog (pinned-first), and the two combine. Pinning is one tap and
+ * persists via the ExercisePreference seam; selecting (tap the name) and pinning
+ * are independent. Custom Exercises (slice 06) can be created inline — from the
+ * search query or a blank entry, pre-seeded with the active category — and
+ * archived from their row; built-ins are read-only and show no archive action.
+ */
+function ExercisePicker({ workoutId, onClose }: { workoutId: string; onClose: () => void }) {
+  const [query, setQuery] = useState('');
+  // The active category chip (null = the "All" chip). With "All" + an empty query
+  // the picker shows the pinned-only short list; a chip or a query opens browse.
+  const [category, setCategory] = useState<Category | null>(null);
+  // null = browsing; a string = the create form is open, seeded with that name.
+  const [creatingInitial, setCreatingInitial] = useState<string | null>(null);
+  const items = useLiveQuery(() => exerciseRepository.listExercises(), []);
+  const q = query.trim().toLowerCase();
+  const searching = q.length > 0;
+  const browsing = searching || category !== null;
+  // Category chip + search box drive the in-memory browse (slice 08); `items` is
+  // already pinned-first sorted by the repo, so the result stays pinned-first.
+  const visible = filterCatalog(items ?? [], { category, query });
+  // Don't offer to create a name that already exists anywhere in the live catalog
+  // (checked across the whole catalog, not only what the current filter shows).
+  const exactLiveMatch = (items ?? []).some((it) => it.exercise.name.toLowerCase() === q);
+
+  async function pick(exerciseId: string) {
+    await workoutRepository.addBlock(workoutId, exerciseId);
+    onClose();
+  }
+
+  return (
+    <section className="flex flex-col gap-2 rounded-lg border p-2">
+      <div className="flex items-center justify-between px-2 py-1">
+        <span className="text-sm font-medium">
+          {creatingInitial === null ? 'Pick an exercise' : 'New exercise'}
+        </span>
+        <Button variant="ghost" size="sm" onClick={onClose}>
+          Cancel
+        </Button>
+      </div>
+
+      {creatingInitial !== null ? (
+        <CreateCustomExercise
+          initialName={creatingInitial}
+          initialCategory={category ?? undefined}
+          onCreated={(exerciseId) => void pick(exerciseId)}
+          onCancel={() => setCreatingInitial(null)}
+        />
+      ) : items === undefined ? (
+        <p className="px-3 py-6 text-center text-sm text-muted-foreground">Loading…</p>
+      ) : (
+        <>
+          <Input
+            type="search"
+            aria-label="Search all exercises"
+            placeholder="Search all exercises…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          {/* Category chips browse the full catalog (slice 08): "All" is the
+              pinned-only default; a chip filters to that Category, pinned-first. */}
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
+            <CategoryChip
+              label="All"
+              active={category === null}
+              onClick={() => setCategory(null)}
+            />
+            {CATEGORIES.map((c) => (
+              <CategoryChip
+                key={c}
+                label={c}
+                active={category === c}
+                // Tapping the active chip toggles back to "All".
+                onClick={() => setCategory((cur) => (cur === c ? null : c))}
+              />
+            ))}
+          </div>
+          <div className="flex max-h-72 flex-col gap-1 overflow-y-auto">
+            {visible.length === 0 ? (
+              <p className="px-3 py-6 text-center text-sm text-muted-foreground">
+                {browsing
+                  ? 'No exercises match.'
+                  : 'No pinned exercises yet — search or tap a category to browse, or add your own.'}
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-1">
+                {visible.map((it) => (
+                  <li key={it.exercise.id} className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => void pick(it.exercise.id)}
+                      className="flex flex-1 items-center justify-between rounded-md px-3 py-2 text-left text-sm hover:bg-accent"
+                    >
+                      <span>{it.exercise.name}</span>
+                      {/* The per-row category label is redundant once a chip filters
+                          to one category, so show it only in the "All" view. */}
+                      {category === null && it.exercise.category && (
+                        <span className="text-xs text-muted-foreground capitalize">
+                          {it.exercise.category}
+                        </span>
+                      )}
+                    </button>
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      aria-label={
+                        it.pinned ? `Unpin ${it.exercise.name}` : `Pin ${it.exercise.name}`
+                      }
+                      aria-pressed={it.pinned}
+                      className={it.pinned ? 'text-primary' : 'text-muted-foreground'}
+                      onClick={() => void exerciseRepository.setPinned(it.exercise.id, !it.pinned)}
+                    >
+                      <Pin className={it.pinned ? 'fill-current' : undefined} />
+                    </Button>
+                    {it.custom && <ArchiveCustomButton exercise={it.exercise} />}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {/* Create affordance: from the typed query while searching, else a blank entry. */}
+            {searching ? (
+              !exactLiveMatch && (
+                <button
+                  type="button"
+                  onClick={() => setCreatingInitial(query.trim())}
+                  className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-primary hover:bg-accent"
+                >
+                  <Plus className="size-4" /> Create “{query.trim()}”
+                </button>
+              )
+            ) : (
+              <button
+                type="button"
+                onClick={() => setCreatingInitial('')}
+                className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-primary hover:bg-accent"
+              >
+                <Plus className="size-4" /> New exercise
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** A single category filter chip for the picker's browse row (slice 08). */
+function CategoryChip({
+  label,
+  active,
+  onClick,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`shrink-0 rounded-full border px-3 py-1 text-xs capitalize transition-colors ${
+        active
+          ? 'border-primary bg-primary text-primary-foreground'
+          : 'text-muted-foreground hover:bg-accent'
+      }`}
+    >
+      {label}
+    </button>
+  );
+}
+
+/**
+ * Inline form to create a Custom Exercise (slice 06): a required name (seeded
+ * from the search query) and an optional Category (pre-seeded from the active
+ * category chip — slice 08). On success the new Exercise — born pinned — is handed
+ * back so the picker can add it to the Block immediately. A duplicate name is
+ * rejected by the repository and surfaced as an inline error.
+ */
+function CreateCustomExercise({
+  initialName,
+  initialCategory,
+  onCreated,
+  onCancel,
+}: {
+  initialName: string;
+  initialCategory?: Category;
+  onCreated: (exerciseId: string) => void;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState(initialName);
+  // '' is the sentinel for "no category" (a Radix Select item can't hold '').
+  const [category, setCategory] = useState<Category | ''>(initialCategory ?? '');
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const parsed = customExerciseInputSchema.safeParse({ name, category: category || undefined });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? 'Enter a name');
+      return;
+    }
+    try {
+      const exercise = await exerciseRepository.createCustomExercise(parsed.data);
+      onCreated(exercise.id);
+    } catch (err) {
+      if (err instanceof DuplicateExerciseNameError) {
+        setError(err.message);
+        return;
+      }
+      throw err;
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3 p-1">
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="custom-name">Name</Label>
+        <Input
+          id="custom-name"
+          placeholder="e.g. Hack Squat"
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            setError(null);
+          }}
+        />
+      </div>
+      <div className="flex flex-col gap-1">
+        <Label htmlFor="custom-category">Category (optional)</Label>
+        <Select
+          value={category || 'none'}
+          onValueChange={(v) => setCategory(v === 'none' ? '' : (v as Category))}
+        >
+          <SelectTrigger id="custom-category" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="none">No category</SelectItem>
+            {CATEGORIES.map((c) => (
+              <SelectItem key={c} value={c} className="capitalize">
+                {c}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+          Back
+        </Button>
+        <Button type="submit" size="sm">
+          <Plus /> Create &amp; add
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * Archive (soft-delete) a Custom Exercise from its picker row, behind a confirm
+ * dialog. Only rendered for customs — built-ins are read-only.
+ */
+function ArchiveCustomButton({ exercise }: { exercise: Exercise }) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label={`Archive ${exercise.name}`}
+          className="text-muted-foreground hover:text-destructive"
+        >
+          <Trash2 />
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Archive “{exercise.name}”?</AlertDialogTitle>
+          <AlertDialogDescription>
+            It will disappear from the picker. Past workouts keep it.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => void exerciseRepository.archiveCustomExercise(exercise.id)}
+            className="bg-destructive text-white hover:bg-destructive/90"
+          >
+            Archive
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
