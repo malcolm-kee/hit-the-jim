@@ -1,3 +1,4 @@
+import netlify from '@netlify/vite-plugin-tanstack-start';
 import tailwindcss from '@tailwindcss/vite';
 import { devtools } from '@tanstack/devtools-vite';
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
@@ -20,6 +21,7 @@ const config = defineConfig({
       },
     }),
     viteReact(),
+    netlify(),
     // NOTE: the service worker is NOT generated here. TanStack Start's SPA build
     // emits the shell (_shell.html) during a *prerender* phase that runs after the
     // client bundle, and vite-plugin-pwa's in-build SW generation does not fire in
