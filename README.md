@@ -21,15 +21,15 @@ pnpm dev          # http://localhost:3000
 
 ## Scripts
 
-| Command            | What it does                                                  |
-| ------------------ | ------------------------------------------------------------- |
-| `pnpm dev`         | Vite dev server on port 3000.                                 |
-| `pnpm build`       | Production build, then generates the service worker.          |
-| `pnpm preview`     | Serve the production build (use this to test the PWA).        |
-| `pnpm test`        | Run the Vitest suite once.                                    |
-| `pnpm typecheck`   | `tsc --noEmit`.                                               |
-| `pnpm lint`        | Lint with oxlint (`lint:fix` to autofix).                     |
-| `pnpm format`      | Format with oxfmt (`format:check` to verify).                 |
+| Command          | What it does                                           |
+| ---------------- | ------------------------------------------------------ |
+| `pnpm dev`       | Vite dev server on port 3000.                          |
+| `pnpm build`     | Production build, then generates the service worker.   |
+| `pnpm preview`   | Serve the production build (use this to test the PWA). |
+| `pnpm test`      | Run the Vitest suite once.                             |
+| `pnpm typecheck` | `tsc --noEmit`.                                        |
+| `pnpm lint`      | Lint with oxlint (`lint:fix` to autofix).              |
+| `pnpm format`    | Format with oxfmt (`format:check` to verify).          |
 
 ## Tech stack
 

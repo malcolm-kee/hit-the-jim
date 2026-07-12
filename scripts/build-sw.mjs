@@ -1,9 +1,10 @@
+import { resolve } from 'node:path';
+
 // Generate the service worker AFTER the full Vite build. TanStack Start's SPA build
 // emits the shell (_shell.html) during a prerender phase that runs after the client
 // bundle, so the SW must be built over the final dist/client to precache the shell +
 // every hashed asset. Workbox's generateSW produces the precache manifest for us.
 import { generateSW } from 'workbox-build';
-import { resolve } from 'node:path';
 
 const GLOB_DIR = 'dist/client';
 

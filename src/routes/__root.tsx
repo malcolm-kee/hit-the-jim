@@ -1,13 +1,12 @@
-import { useEffect } from 'react';
-import { HeadContent, Scripts, createRootRouteWithContext } from '@tanstack/react-router';
-import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
 import { TanStackDevtools } from '@tanstack/react-devtools';
+import type { QueryClient } from '@tanstack/react-query';
+import { HeadContent, Scripts, createRootRouteWithContext, Link } from '@tanstack/react-router';
+import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
+import { useEffect } from 'react';
 
 import TanStackQueryDevtools from '../integrations/tanstack-query/devtools';
 
 import appCss from '../styles.css?url';
-
-import type { QueryClient } from '@tanstack/react-query';
 
 interface MyRouterContext {
   queryClient: QueryClient;
@@ -40,7 +39,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         content: '#173a40',
       },
       {
-        name: 'apple-mobile-web-app-capable',
+        name: 'mobile-web-app-capable',
         content: 'yes',
       },
       {
@@ -81,6 +80,18 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
     ],
   }),
   shellComponent: RootDocument,
+  notFoundComponent: function NotFound() {
+    return (
+      <div className="min-h-dvh flex items-center justify-center">
+        <div className="flex flex-col items-center gap-5">
+          <h1 className="text-2xl font-medium">Not found</h1>
+          <Link to="/" className="text-primary underline-offset-4 hover:underline">
+            Home
+          </Link>
+        </div>
+      </div>
+    );
+  },
 });
 
 // Registers the Workbox service worker (built by scripts/build-sw.mjs) on the
