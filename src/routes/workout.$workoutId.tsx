@@ -14,7 +14,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   AlertDialog,
@@ -53,6 +53,7 @@ import {
 import {
   DuplicateExerciseNameError,
   exerciseRepository,
+  type ExerciseListItem,
   filterCatalog,
 } from '#/repositories/exercise-repository.ts';
 import { workoutRepository } from '#/repositories/workout-repository.ts';
@@ -72,6 +73,16 @@ function WorkoutScreen() {
     [workoutId],
     'loading' as const,
   );
+  const [lastSelectedAt, setLastSelectedAt] = useState<Map<string, number>>(() => new Map());
+  useEffect(() => {
+    let cancelled = false;
+    void workoutRepository.getExerciseLastSelectedAt().then((next) => {
+      if (!cancelled) setLastSelectedAt(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [workoutId]);
   const [blocksParent] = useAutoAnimate();
 
   if (view === 'loading') {
@@ -190,7 +201,7 @@ function WorkoutScreen() {
         ))}
       </div>
 
-      {showAppend && <AddExercise workoutId={workoutId} />}
+      {showAppend && <AddExercise workoutId={workoutId} lastSelectedAt={lastSelectedAt} />}
 
       {editing && (
         <AlertDialog>
@@ -599,7 +610,13 @@ function SetEntry({
   );
 }
 
-function AddExercise({ workoutId }: { workoutId: string }) {
+function AddExercise({
+  workoutId,
+  lastSelectedAt,
+}: {
+  workoutId: string;
+  lastSelectedAt: ReadonlyMap<string, number>;
+}) {
   const [picking, setPicking] = useState(false);
 
   if (!picking) {
@@ -610,23 +627,51 @@ function AddExercise({ workoutId }: { workoutId: string }) {
     );
   }
 
-  return <ExercisePicker workoutId={workoutId} onClose={() => setPicking(false)} />;
+  return (
+    <ExercisePicker
+      workoutId={workoutId}
+      lastSelectedAt={lastSelectedAt}
+      onClose={() => setPicking(false)}
+    />
+  );
 }
 
 /**
- * Pinned-first picker. Default view = the user's pinned Exercises (a short list).
- * Two browse controls reach the full catalog: the always-on search box (by name)
- * and a row of category chips. "All" + empty search keeps the short list; a chip
- * or a query opens the full catalog (pinned-first), and the two combine. Pinning
- * is one tap and persists via the ExercisePreference record; selecting (tap the
- * name) and pinning are independent. Custom Exercises can be created inline from
- * the search query or a blank entry, pre-seeded with the active category, and
- * archived from their row; built-ins are read-only and show no archive action.
+ * Recent-first picker. Default view = Exercises selected before this page read,
+ * plus the user's pinned Exercises (a short list). Two browse controls reach the
+ * full catalog: the always-on search box (by name) and a row of category chips.
+ * "All" + empty search keeps the short list; a chip or a query opens the full
+ * catalog, and the two combine. Pinning is one tap and persists via the
+ * ExercisePreference record; selecting (tap the name) and pinning are
+ * independent. Custom Exercises can be created inline from the search query or a
+ * blank entry, pre-seeded with the active category, and archived from their row;
+ * built-ins are read-only and show no archive action.
  */
-function ExercisePicker({ workoutId, onClose }: { workoutId: string; onClose: () => void }) {
+function sortByLastSelected(
+  items: readonly ExerciseListItem[],
+  lastSelectedAt: ReadonlyMap<string, number>,
+): ExerciseListItem[] {
+  return [...items].sort((a, b) => {
+    const aLast = lastSelectedAt.get(a.exercise.id) ?? 0;
+    const bLast = lastSelectedAt.get(b.exercise.id) ?? 0;
+    if (aLast !== bLast) return bLast - aLast;
+    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+    return a.exercise.name.localeCompare(b.exercise.name);
+  });
+}
+
+function ExercisePicker({
+  workoutId,
+  lastSelectedAt,
+  onClose,
+}: {
+  workoutId: string;
+  lastSelectedAt: ReadonlyMap<string, number>;
+  onClose: () => void;
+}) {
   const [query, setQuery] = useState('');
-  // The active category chip (null = the "All" chip). With "All" + an empty query
-  // the picker shows the pinned-only short list; a chip or a query opens browse.
+  // The active category chip (null = the "All" chip). With "All" + an empty
+  // query the picker shows the short list; a chip or a query opens browse.
   const [category, setCategory] = useState<Category | null>(null);
   // null = browsing; a string = the create form is open, seeded with that name.
   const [creatingInitial, setCreatingInitial] = useState<string | null>(null);
@@ -634,9 +679,12 @@ function ExercisePicker({ workoutId, onClose }: { workoutId: string; onClose: ()
   const q = query.trim().toLowerCase();
   const searching = q.length > 0;
   const browsing = searching || category !== null;
-  // Category chip + search box drive the in-memory browse; `items` is
-  // already pinned-first sorted by the repo, so the result stays pinned-first.
-  const visible = filterCatalog(items ?? [], { category, query });
+  const sortedItems = sortByLastSelected(items ?? [], lastSelectedAt);
+  // Category chip + search box drive the in-memory browse. The default short
+  // list includes pinned Exercises and Exercises selected in earlier reads.
+  const visible = browsing
+    ? filterCatalog(sortedItems, { category, query })
+    : sortedItems.filter((it) => it.pinned || lastSelectedAt.has(it.exercise.id));
   // Don't offer to create a name that already exists anywhere in the live catalog
   // (checked across the whole catalog, not only what the current filter shows).
   const exactLiveMatch = (items ?? []).some((it) => it.exercise.name.toLowerCase() === q);
@@ -698,7 +746,7 @@ function ExercisePicker({ workoutId, onClose }: { workoutId: string; onClose: ()
               <p className="px-3 py-6 text-center text-sm text-muted-foreground">
                 {browsing
                   ? 'No exercises match.'
-                  : 'No pinned exercises yet — search or tap a category to browse, or add your own.'}
+                  : 'No recent or pinned exercises yet — search or tap a category to browse, or add your own.'}
               </p>
             ) : (
               <ul className="flex flex-col gap-1">

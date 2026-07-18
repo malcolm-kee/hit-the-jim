@@ -208,6 +208,44 @@ describe('WorkoutRepository', () => {
       expect(view?.blocks[0]?.sets.map((s) => `${s.weight}x${s.reps}`)).toEqual(['100x5', '100x5']);
     });
 
+    it('derives each Exercise last-selected time from live Blocks', async () => {
+      const first = await repo.startWorkout();
+      const squatOld = await repo.addBlock(first.id, SQUAT);
+      await repo.finishWorkout(first.id);
+      await db.blocks.update(squatOld.id, { createdAt: 100 });
+
+      const second = await repo.startWorkout();
+      const bench = await repo.addBlock(second.id, BENCH);
+      const squatNew = await repo.addBlock(second.id, SQUAT);
+      await db.blocks.update(bench.id, { createdAt: 200 });
+      await db.blocks.update(squatNew.id, { createdAt: 300 });
+
+      const lastSelectedAt = await repo.getExerciseLastSelectedAt();
+      expect(lastSelectedAt.get(SQUAT)).toBe(300);
+      expect(lastSelectedAt.get(BENCH)).toBe(200);
+    });
+
+    it('ignores tombstoned Workouts and Blocks when deriving last-selected times', async () => {
+      const kept = await repo.startWorkout();
+      const keptBlock = await repo.addBlock(kept.id, SQUAT);
+      await db.blocks.update(keptBlock.id, { createdAt: 100 });
+      await repo.finishWorkout(kept.id);
+
+      const deletedWorkout = await repo.startWorkout();
+      const deletedWorkoutBlock = await repo.addBlock(deletedWorkout.id, BENCH);
+      await db.blocks.update(deletedWorkoutBlock.id, { createdAt: 300 });
+      await repo.deleteWorkout(deletedWorkout.id);
+
+      const blockDeleted = await repo.startWorkout();
+      const deletedBlock = await repo.addBlock(blockDeleted.id, BENCH);
+      await db.blocks.update(deletedBlock.id, { createdAt: 400 });
+      await repo.removeBlock(deletedBlock.id);
+
+      const lastSelectedAt = await repo.getExerciseLastSelectedAt();
+      expect(lastSelectedAt.get(SQUAT)).toBe(100);
+      expect(lastSelectedAt.has(BENCH)).toBe(false);
+    });
+
     it('does not read a tombstoned workout in detail', async () => {
       const id = await loggedWorkout([{ exercise: SQUAT, sets: 1 }]);
       await db.workouts.update(id, { deletedAt: Date.now() });

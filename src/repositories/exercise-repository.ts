@@ -43,9 +43,7 @@ export interface CatalogFilter {
 }
 
 /**
- * Filter the annotated catalog for the picker's category-browse. A pure
- * presentation concern over the array {@link ExerciseRepository.listExercises}
- * already returns (the catalog is tiny, so this stays in memory). The
+ * Filter the annotated catalog for the picker's category-browse. The
  * rules, applied to each item:
  * - with **neither** a category chip nor a query → show only **pinned** Exercises
  *   (the default short list);

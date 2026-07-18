@@ -73,6 +73,11 @@ export interface WorkoutRepository {
    * skipping Blocks/Workouts with no logged Sets. `[]` means no history.
    */
   getPreviousPerformance(exerciseId: string, currentWorkoutId: string): Promise<WorkoutSet[]>;
+  /**
+   * Latest time each Exercise was selected into a non-tombstoned Workout. Derived
+   * from live Blocks, so there is no separate preference field to sync or migrate.
+   */
+  getExerciseLastSelectedAt(): Promise<Map<string, number>>;
   /** Create a new in-progress Workout. Throws if one already exists. */
   startWorkout(): Promise<Workout>;
   /** Append an empty Block referencing one Exercise. */
@@ -222,6 +227,21 @@ export function createWorkoutRepository(db: HitTheJimDB): WorkoutRepository {
         }
       }
       return [];
+    },
+
+    async getExerciseLastSelectedAt() {
+      const workouts = new Map(
+        (await db.workouts.toArray())
+          .filter((w) => w.deletedAt === null)
+          .map((workout) => [workout.id, workout]),
+      );
+      const lastSelectedAt = new Map<string, number>();
+      for (const block of await db.blocks.toArray()) {
+        if (block.deletedAt !== null || !workouts.has(block.workoutId)) continue;
+        const existing = lastSelectedAt.get(block.exerciseId) ?? 0;
+        if (block.createdAt > existing) lastSelectedAt.set(block.exerciseId, block.createdAt);
+      }
+      return lastSelectedAt;
     },
 
     async startWorkout() {
