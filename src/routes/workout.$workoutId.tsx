@@ -64,7 +64,7 @@ function WorkoutScreen() {
   const { workoutId } = Route.useParams();
   const navigate = useNavigate();
   // Edit mode walls editing behind an intentional tap; the read-only history view
-  // (slice 02) is the default. Applies to finished and in-progress workouts alike.
+  // is the default for finished and in-progress workouts alike.
   const [editing, setEditing] = useState(false);
   // 'loading' sentinel distinguishes "still reading" from "not found / deleted".
   const view = useLiveQuery(
@@ -333,9 +333,9 @@ function BlockCard({
 }
 
 /**
- * The Exercise's how-to links (slice 07), as a collapsible disclosure on the
- * BlockCard. Shows curated shipped References (read-only) merged with the user's
- * own; tapping one opens it externally. View and manage are always available —
+ * The Exercise's how-to links, as a collapsible disclosure on the BlockCard.
+ * Shows curated shipped References (read-only) merged with the user's own;
+ * tapping one opens it externally. View and manage are always available because
  * references are per-Exercise preferences, not Workout data, so the workout's
  * finished/edit state doesn't gate them. Only the user's own References can be
  * removed; shipped ones are a read-only baseline.
@@ -402,8 +402,8 @@ function BlockReferences({ exerciseId }: { exerciseId: string }) {
   );
 }
 
-/** Inline form to attach a how-to link (slice 07): a required http(s) URL and an
- * optional label. Clears on success so several can be added in a row. */
+/** Inline form to attach a how-to link: a required http(s) URL and an optional
+ * label. Clears on success so several can be added in a row. */
 function AddReferenceForm({ exerciseId }: { exerciseId: string }) {
   const [url, setUrl] = useState('');
   const [label, setLabel] = useState('');
@@ -614,14 +614,13 @@ function AddExercise({ workoutId }: { workoutId: string }) {
 }
 
 /**
- * Pinned-first picker (slice 04, extended in slices 06 & 08). Default view = the
- * user's pinned Exercises (a short list). Two browse controls reach the full
- * catalog (slice 08): the always-on search box (by name) and a row of category
- * chips. "All" + empty search keeps the short list; a chip or a query opens the
- * full catalog (pinned-first), and the two combine. Pinning is one tap and
- * persists via the ExercisePreference seam; selecting (tap the name) and pinning
- * are independent. Custom Exercises (slice 06) can be created inline — from the
- * search query or a blank entry, pre-seeded with the active category — and
+ * Pinned-first picker. Default view = the user's pinned Exercises (a short list).
+ * Two browse controls reach the full catalog: the always-on search box (by name)
+ * and a row of category chips. "All" + empty search keeps the short list; a chip
+ * or a query opens the full catalog (pinned-first), and the two combine. Pinning
+ * is one tap and persists via the ExercisePreference record; selecting (tap the
+ * name) and pinning are independent. Custom Exercises can be created inline from
+ * the search query or a blank entry, pre-seeded with the active category, and
  * archived from their row; built-ins are read-only and show no archive action.
  */
 function ExercisePicker({ workoutId, onClose }: { workoutId: string; onClose: () => void }) {
@@ -635,7 +634,7 @@ function ExercisePicker({ workoutId, onClose }: { workoutId: string; onClose: ()
   const q = query.trim().toLowerCase();
   const searching = q.length > 0;
   const browsing = searching || category !== null;
-  // Category chip + search box drive the in-memory browse (slice 08); `items` is
+  // Category chip + search box drive the in-memory browse; `items` is
   // already pinned-first sorted by the repo, so the result stays pinned-first.
   const visible = filterCatalog(items ?? [], { category, query });
   // Don't offer to create a name that already exists anywhere in the live catalog
@@ -676,7 +675,7 @@ function ExercisePicker({ workoutId, onClose }: { workoutId: string; onClose: ()
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          {/* Category chips browse the full catalog (slice 08): "All" is the
+          {/* Category chips browse the full catalog: "All" is the
               pinned-only default; a chip filters to that Category, pinned-first. */}
           <div className="flex gap-1.5 overflow-x-auto pb-1">
             <CategoryChip
@@ -764,7 +763,7 @@ function ExercisePicker({ workoutId, onClose }: { workoutId: string; onClose: ()
   );
 }
 
-/** A single category filter chip for the picker's browse row (slice 08). */
+/** A single category filter chip for the picker's browse row. */
 function CategoryChip({
   label,
   active,
@@ -791,11 +790,11 @@ function CategoryChip({
 }
 
 /**
- * Inline form to create a Custom Exercise (slice 06): a required name (seeded
- * from the search query) and an optional Category (pre-seeded from the active
- * category chip — slice 08). On success the new Exercise — born pinned — is handed
- * back so the picker can add it to the Block immediately. A duplicate name is
- * rejected by the repository and surfaced as an inline error.
+ * Inline form to create a Custom Exercise: a required name (seeded from the
+ * search query) and an optional Category (pre-seeded from the active category
+ * chip). On success the new Exercise is pinned and handed back so the picker can
+ * add it to the Block immediately. A duplicate name is rejected by the repository
+ * and surfaced as an inline error.
  */
 function CreateCustomExercise({
   initialName,

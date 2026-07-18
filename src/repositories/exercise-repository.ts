@@ -34,7 +34,7 @@ export interface ExerciseListItem {
   custom: boolean;
 }
 
-/** The picker's two browse controls (slice 08): a category chip and the search box. */
+/** The picker's two browse controls: a category chip and the search box. */
 export interface CatalogFilter {
   /** The active category chip, or null for the "All" chip. */
   category: Category | null;
@@ -43,9 +43,9 @@ export interface CatalogFilter {
 }
 
 /**
- * Slice the annotated catalog for the picker's category-browse (slice 08). A pure
+ * Filter the annotated catalog for the picker's category-browse. A pure
  * presentation concern over the array {@link ExerciseRepository.listExercises}
- * already returns (the catalog is tiny, so this stays in memory — slice 04). The
+ * already returns (the catalog is tiny, so this stays in memory). The
  * rules, applied to each item:
  * - with **neither** a category chip nor a query → show only **pinned** Exercises
  *   (the default short list);
@@ -74,8 +74,8 @@ export function filterCatalog(
 }
 
 /**
- * A Reference as the UI consumes it (slice 07): the merged, display-ready view of
- * an Exercise's how-to links. `shipped` entries come from a Built-in's read-only
+ * A Reference as the UI consumes it: the merged, display-ready view of an
+ * Exercise's how-to links. `shipped` entries come from a Built-in's read-only
  * static definition and have no remove control; `user` entries are the person's
  * own, carrying the `id` needed to remove exactly one. Shipped entries lead, then
  * the user's in insertion order.
@@ -90,11 +90,11 @@ function toExercise(row: CustomExercise): Exercise {
 }
 
 /**
- * Resolve a set of Exercise ids to their definitions — the shared seam both
+ * Resolve a set of Exercise ids to their definitions — the shared helper both
  * repositories use to put names on stored `exerciseId`s. Built-ins resolve from
  * code; customs resolve from the `exercises` table **including tombstoned rows**,
- * so an archived Custom Exercise still resolves its name in past Workouts (slice
- * 06). A read-only join over the shared Dexie handle — neither repository imports
+ * so an archived Custom Exercise still resolves its name in past Workouts. A
+ * read-only join over the shared Dexie handle — neither repository imports
  * the other. Ids that resolve to nothing are simply absent from the returned map.
  */
 export async function resolveExercises(
@@ -118,11 +118,10 @@ export async function resolveExercises(
 }
 
 /**
- * The seam for the exercise/preference aggregate (ADR 0001) — separate from
+ * The repository for the exercise/preference aggregate (ADR 0001) — separate from
  * `WorkoutRepository`, which stays workout-only. `ExercisePreference` is per-user
  * data keyed by `exerciseId`; it never touches the (read-only) Exercise
- * definition. Slices 06 (custom Exercises), 07 (references) and 08 (catalog
- * browse) extend this seam. Dexie is the only implementation.
+ * definition. Dexie is the only implementation.
  *
  * Reads are plain promises; the UI subscribes to live updates by passing them to
  * dexie-react-hooks' `useLiveQuery`, which re-runs them on any write.
@@ -139,30 +138,30 @@ export interface ExerciseRepository {
   /**
    * Pin or unpin an Exercise — the picker's single pin action. Upserts the user's
    * ExercisePreference for `exerciseId`: it flips `pinned` and refreshes
-   * `updatedAt`, and never deletes the row (slice 07 references live on the same
-   * record, and last-write-wins sync needs the flip to propagate).
+   * `updatedAt`, and never deletes the row (references live on the same record,
+   * and last-write-wins sync needs the flip to propagate).
    */
   setPinned(exerciseId: string, pinned: boolean): Promise<void>;
   /**
-   * Create a user-authored Custom Exercise from the picker (slice 06). The name is
-   * trimmed and required; the category is optional. Rejects a name that
+   * Create a user-authored Custom Exercise from the picker. The name is trimmed
+   * and required; the category is optional. Rejects a name that
    * case-insensitively matches any **live** Exercise (built-in or non-archived
    * custom) with {@link DuplicateExerciseNameError} — an archived name is free to
-   * reuse. The new Exercise is **born pinned** (it leads the picker's default list
-   * next time), created together with its ExercisePreference in one transaction.
+   * reuse. The new Exercise is pinned by default, created together with its
+   * ExercisePreference in one transaction.
    * Returns the new Exercise so the caller can immediately add it to a Block.
    */
   createCustomExercise(input: CustomExerciseInput): Promise<Exercise>;
   /**
-   * Archive a Custom Exercise (slice 06): a soft delete that stamps `deletedAt` on
-   * its row, so it leaves the picker while still resolving its name in past
+   * Archive a Custom Exercise: a soft delete that stamps `deletedAt` on its row,
+   * so it leaves the picker while still resolving its name in past
    * Workouts. The pin preference is left untouched (it simply stops surfacing).
    * Throws for built-in ids — built-ins are read-only and can never be archived.
    */
   archiveCustomExercise(exerciseId: string): Promise<void>;
   /**
-   * An Exercise's how-to links for display (slice 07): the curated References a
-   * Built-in ships (read-only) merged with the user's own from their
+   * An Exercise's how-to links for display: the curated References a Built-in
+   * ships (read-only) merged with the user's own from their
    * ExercisePreference — shipped first, then the user's in insertion order. Keyed
    * by `exerciseId`, so it resolves for Built-in, Custom, and even archived Custom
    * Exercises alike (references outlive the picker, like history). The BlockCard
@@ -170,8 +169,8 @@ export interface ExerciseRepository {
    */
   getReferences(exerciseId: string): Promise<ResolvedReference[]>;
   /**
-   * Attach a how-to link to an Exercise (slice 07). The input is validated (an
-   * http(s) URL with an optional trimmed label); the new Reference gets a stable
+   * Attach a how-to link to an Exercise. The input is validated (an http(s) URL
+   * with an optional trimmed label); the new Reference gets a stable
    * id and is appended to the user's ExercisePreference.references. Upserts the
    * preference exactly like {@link setPinned} — find the live row and rewrite its
    * array (refreshing `updatedAt`), or create a new (unpinned) one — so it never
@@ -179,7 +178,7 @@ export interface ExerciseRepository {
    */
   addReference(exerciseId: string, input: ReferenceInput): Promise<void>;
   /**
-   * Remove one of the user's own References by id (slice 07). Rewrites the live
+   * Remove one of the user's own References by id. Rewrites the live
    * ExercisePreference.references without that entry and refreshes `updatedAt`; a
    * no-op if the preference or id is absent. Shipped (Built-in) References have no
    * id and can't be removed — they're a read-only baseline.
@@ -243,7 +242,7 @@ export function createExerciseRepository(db: HitTheJimDB): ExerciseRepository {
     },
 
     async createCustomExercise(input) {
-      // Validate at the seam too (defence in depth): trims + requires the name.
+      // Re-validate at the repository boundary: trims + requires the name.
       const { name, category } = customExerciseInputSchema.parse(input);
       return db.transaction('rw', db.exercises, db.exercisePreferences, async () => {
         // Reject a name that clashes with any LIVE Exercise (built-in or
@@ -257,8 +256,7 @@ export function createExerciseRepository(db: HitTheJimDB): ExerciseRepository {
 
         const exercise: CustomExercise = { ...syncMeta(), name, category };
         await db.exercises.add(exercise);
-        // Born pinned: a movement you just authored is a daily-driver, so it leads
-        // the picker's default list next session instead of hiding behind search.
+        // New custom Exercises are pinned so they appear in the default picker list.
         await db.exercisePreferences.add({ ...syncMeta(), exerciseId: exercise.id, pinned: true });
         return toExercise(exercise);
       });
@@ -295,7 +293,7 @@ export function createExerciseRepository(db: HitTheJimDB): ExerciseRepository {
     },
 
     async addReference(exerciseId, input) {
-      // Validate at the seam too (defence in depth): http(s) URL + optional label.
+      // Re-validate at the repository boundary: http(s) URL + optional label.
       const { url, label } = referenceInputSchema.parse(input);
       const reference: UserReference = { id: newId(), url, label };
       await db.transaction('rw', db.exercisePreferences, async () => {

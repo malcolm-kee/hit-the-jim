@@ -141,8 +141,8 @@ describe('ExerciseRepository', () => {
   });
 });
 
-describe('ExerciseRepository — custom exercises (slice 06)', () => {
-  it('creates a custom exercise: UUID id, persisted with sync meta, and born pinned', async () => {
+describe('ExerciseRepository — custom exercises', () => {
+  it('creates a custom exercise: UUID id, persisted with sync meta, and pinned by default', async () => {
     const created = await repo.createCustomExercise({ name: 'Hack Squat', category: 'legs' });
     expectUuidV7(created.id);
     expect(created).toEqual({ id: created.id, name: 'Hack Squat', category: 'legs' });
@@ -158,7 +158,7 @@ describe('ExerciseRepository — custom exercises (slice 06)', () => {
     expect(row.updatedAt).toBeGreaterThanOrEqual(row.createdAt);
     expect(row.deletedAt).toBeNull();
 
-    // Born pinned: exactly one pinned preference, keyed by the new id.
+    // Exactly one pinned preference, keyed by the new id.
     const prefs = await db.exercisePreferences.where('exerciseId').equals(created.id).toArray();
     expect(prefs).toHaveLength(1);
     expect(prefs[0]!.pinned).toBe(true);
@@ -241,7 +241,7 @@ describe('ExerciseRepository — custom exercises (slice 06)', () => {
   });
 });
 
-describe('resolveExercises (slice 06)', () => {
+describe('resolveExercises', () => {
   it('resolves built-ins from code, live + archived customs from the table, drops unknowns', async () => {
     const live = await repo.createCustomExercise({ name: 'Hack Squat' });
     const gone = await repo.createCustomExercise({ name: 'Sissy Squat' });
@@ -256,7 +256,7 @@ describe('resolveExercises (slice 06)', () => {
   });
 });
 
-describe('ExerciseRepository — references (slice 07)', () => {
+describe('ExerciseRepository — references', () => {
   // The flagship lifts ship curated references; a dumbbell movement ships none.
   const squatShipped = BUILTIN_EXERCISES.find((e) => e.id === SQUAT)!.references ?? [];
   const NO_SHIPPED = BUILTIN_EXERCISES.find((e) => e.id === 'builtin:dumbbell-row')!.id;
@@ -395,7 +395,7 @@ describe('ExerciseRepository — references (slice 07)', () => {
   });
 });
 
-describe('built-in catalog (slice 08)', () => {
+describe('built-in catalog', () => {
   it('ships a full catalog of ~50–80 curated movements', () => {
     expect(BUILTIN_EXERCISES.length).toBeGreaterThanOrEqual(50);
     expect(BUILTIN_EXERCISES.length).toBeLessThanOrEqual(80);
@@ -417,8 +417,8 @@ describe('built-in catalog (slice 08)', () => {
   });
 
   it('keeps the foundation ids stable — never regenerated or renamed', () => {
-    // Ids shipped before slice 08. Past Blocks reference these, so the expanded
-    // catalog must still carry every one of them (the stability guarantee).
+    // Past Blocks reference these ids, so the expanded catalog must still carry
+    // every one of them (the stability guarantee).
     const foundationIds = [
       'builtin:barbell-back-squat',
       'builtin:barbell-deadlift',
@@ -444,7 +444,7 @@ describe('built-in catalog (slice 08)', () => {
   });
 });
 
-describe('filterCatalog (slice 08)', () => {
+describe('filterCatalog', () => {
   function item(name: string, category: Category | undefined, pinned: boolean): ExerciseListItem {
     return { exercise: { id: `id:${name}`, name, category }, pinned, custom: false };
   }

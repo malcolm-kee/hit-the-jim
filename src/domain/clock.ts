@@ -1,5 +1,5 @@
 // The single source of "now" for the domain. Isolated so timestamps/date stamping
-// have one seam (and could later be made injectable for deterministic tests).
+// have one place that could later be made injectable for deterministic tests.
 
 /** Epoch milliseconds. */
 export function now(): number {

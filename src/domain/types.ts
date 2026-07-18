@@ -29,7 +29,7 @@ export interface Workout extends SyncMeta {
   date: string;
   /** Null === in-progress (and the resume target); a timestamp once finished. */
   finishedAt: number | null;
-  /** Resolved from the default-unit seam at creation and never auto-converted. */
+  /** Resolved from the default-unit resolver at creation and never auto-converted. */
   unit: Unit;
   /** One optional free-text note for the whole session. */
   note?: string;
@@ -58,10 +58,10 @@ export interface WorkoutSet extends SyncMeta {
 }
 
 /**
- * A how-to link the user can attach to an Exercise to remember correct form
- * (slice 07) — a URL with an optional display label. Built-in Exercises may also
- * ship curated References in their static definition; what the user sees is the
- * shipped set merged with their own. References are links, never inline text.
+ * A how-to link the user can attach to an Exercise to remember correct form: a
+ * URL with an optional display label. Built-in Exercises may also ship curated
+ * References in their static definition; what the user sees is the shipped set
+ * merged with their own. References are links, never inline text.
  */
 export interface Reference {
   /** An http(s) link; validated at the boundary and stored as entered. */
@@ -71,11 +71,11 @@ export interface Reference {
 }
 
 /**
- * A user-authored Reference stored on an ExercisePreference (slice 07). Carries a
- * stable client-generated `id` so a single link can be removed without disturbing
- * the others. The whole ExercisePreference record is the sync unit (ADR 0001), so
- * its `references` array is rewritten wholesale on every add/remove — the `id` is
- * for removal ergonomics, not sync correctness.
+ * A user-authored Reference stored on an ExercisePreference. Carries a stable
+ * client-generated `id` so a single link can be removed without disturbing the
+ * others. The whole ExercisePreference record is the sync unit (ADR 0001), so its
+ * `references` array is rewritten wholesale on every add/remove — the `id` is for
+ * removal ergonomics, not sync correctness.
  */
 export interface UserReference extends Reference {
   id: string;
@@ -87,7 +87,7 @@ export interface Exercise {
   name: string;
   category?: Category;
   /**
-   * Curated how-to links shipped with a Built-in Exercise (slice 07). Read-only:
+   * Curated how-to links shipped with a Built-in Exercise. Read-only:
    * merged for display under the user's own ExercisePreference.references, never
    * mutated. Custom Exercises don't ship References (the field stays absent).
    */
@@ -95,29 +95,29 @@ export interface Exercise {
 }
 
 /**
- * A user-authored Exercise (slice 06). It IS an Exercise (same catalog face the
- * picker and history render) but, unlike read-only built-ins, it carries the
- * sync-ready fields (ADR 0001) so it can sync and be **archived**: a soft delete
- * stamps `deletedAt`, removing it from the picker while the retained row keeps
- * resolving its name in past Workouts. Built-ins live in code and never persist
- * here; only customs do.
+ * A user-authored Exercise. It IS an Exercise (same catalog face the picker and
+ * history render) but, unlike read-only built-ins, it carries the sync-ready
+ * fields (ADR 0001) so it can sync and be **archived**: a soft delete stamps
+ * `deletedAt`, removing it from the picker while the retained row keeps resolving
+ * its name in past Workouts. Built-ins live in code and never persist here; only
+ * customs do.
  */
 export interface CustomExercise extends Exercise, SyncMeta {}
 
 /**
  * The user's personal layer over an Exercise (Built-in or Custom), keyed by
  * `exerciseId`. Per-user data that syncs (ADR 0001); it is never written onto
- * the (possibly read-only) Exercise definition. Holds the `pinned` daily-driver
- * flag now; `references` (slice 07) attaches to this same record later.
+ * the (possibly read-only) Exercise definition. Holds the `pinned` flag and the
+ * user's own `references`.
  */
 export interface ExercisePreference extends SyncMeta {
   exerciseId: string;
-  /** Daily-driver flag: pinned Exercises lead the picker's default short list. */
+  /** Pinned Exercises lead the picker's default short list. */
   pinned: boolean;
   /**
-   * The user's own how-to links for this Exercise (slice 07), merged at read time
-   * with any curated References a Built-in ships. Absent on records created before
-   * slice 07 (treated as empty); not indexed, so it needs no Dexie migration.
+   * The user's own how-to links for this Exercise, merged at read time with any
+   * curated References a Built-in ships. Absent on older records (treated as
+   * empty); not indexed, so it needs no Dexie migration.
    */
   references?: UserReference[];
 }

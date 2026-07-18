@@ -50,7 +50,7 @@ function expectSyncMeta(record: {
 
 describe('WorkoutRepository', () => {
   it('runs the full create → log → finish → resume path', async () => {
-    // Start: a Workout with finishedAt null, unit stamped from the seam, sync fields set.
+    // Start: a Workout with finishedAt null, unit stamped from the resolver, sync fields set.
     const workout = await repo.startWorkout();
     expectSyncMeta(workout);
     expect(workout.finishedAt).toBeNull();
@@ -143,7 +143,7 @@ describe('WorkoutRepository', () => {
     expect(view?.blocks[0]?.sets).toHaveLength(0);
   });
 
-  describe('history (slice 02)', () => {
+  describe('history', () => {
     /** Start → log blocks/sets → finish, returning the finished Workout's id. */
     async function loggedWorkout(blocks: { exercise: string; sets: number }[]): Promise<string> {
       const workout = await repo.startWorkout();
@@ -186,7 +186,7 @@ describe('WorkoutRepository', () => {
       const kept = await loggedWorkout([{ exercise: SQUAT, sets: 1 }]);
       const deleted = await loggedWorkout([{ exercise: BENCH, sets: 1 }]);
 
-      // Tombstone directly (soft delete is slice 03); the read filter must honour it.
+      // Tombstone directly; the read filter must honour it.
       await db.workouts.update(deleted, { deletedAt: Date.now() });
 
       const list = await repo.listFinishedWorkouts();
@@ -216,7 +216,7 @@ describe('WorkoutRepository', () => {
     });
   });
 
-  describe('edit & delete (slice 03)', () => {
+  describe('edit & delete', () => {
     /** A finished Workout with one Block and `n` Sets, returning its id and the Block. */
     async function finishedWithSets(n: number) {
       const workout = await repo.startWorkout();
@@ -382,10 +382,10 @@ describe('WorkoutRepository', () => {
     });
   });
 
-  describe('previous performance / "last time" (slice 05)', () => {
+  describe('previous performance / "last time"', () => {
     /**
      * A finished session of one exercise, with explicit `date`/`finishedAt` so
-     * ordering is deterministic (the two can diverge under backdating, slice 03).
+     * ordering is deterministic because calendar date and finished time can diverge.
      */
     async function session(
       exercise: string,
@@ -496,7 +496,7 @@ describe('WorkoutRepository', () => {
     });
   });
 
-  describe('custom exercise name resolution in history (slice 06)', () => {
+  describe('custom exercise name resolution in history', () => {
     it('resolves a custom exercise name in the workout view, even after it is archived', async () => {
       const exerciseRepo = createExerciseRepository(db);
       const custom = await exerciseRepo.createCustomExercise({ name: 'Hack Squat' });

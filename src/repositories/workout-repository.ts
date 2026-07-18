@@ -41,10 +41,10 @@ export interface WorkoutSummary {
 }
 
 /**
- * The one seam every domain read/write goes through (ADR 0001). Methods are
+ * The one repository every domain read/write goes through (ADR 0001). Methods are
  * intent-named, not generic CRUD: sync-ready field stamping, fractional
- * orderKey math, and the one-in-progress invariant all live in here so the UI
- * and later slices never re-implement them. Dexie is the only implementation.
+ * orderKey math, and the one-in-progress invariant all live in here so callers
+ * do not re-implement them. Dexie is the only implementation.
  *
  * Reads are plain promises; the UI subscribes to live updates by passing them
  * to dexie-react-hooks' `useLiveQuery`, which re-runs them on any write.
@@ -260,7 +260,7 @@ export function createWorkoutRepository(db: HitTheJimDB): WorkoutRepository {
     },
 
     async addSet(blockId, input) {
-      // Validate at the seam too (defence in depth); throws ZodError if invalid.
+      // Re-validate at the repository boundary; throws ZodError if invalid.
       const { weight, reps } = setInputSchema.parse(input);
       return db.transaction('rw', db.blocks, db.sets, async () => {
         const block = await db.blocks.get(blockId);

@@ -1,7 +1,7 @@
 import type { Exercise } from './types.ts';
 
-// The full built-in catalog (slice 08): ~60 curated **loaded** movements shipped
-// as static app data. Built-in Exercises are read-only, ship with the app, and
+// The full built-in catalog: ~60 curated loaded movements shipped as static app
+// data. Built-in Exercises are read-only, ship with the app, and
 // have stable well-known `builtin:` ids (identical on every device, so they
 // never sync or conflict). Ids, once shipped, are never regenerated or renamed —
 // they key past Blocks. Loaded movements only — bodyweight is out of scope, so
@@ -9,13 +9,13 @@ import type { Exercise } from './types.ts';
 // into the name (e.g. "Barbell Row" vs "Dumbbell Row"), not a separate field.
 //
 // Every built-in carries a `category` (one of the fixed CATEGORIES) — the picker
-// browses the catalog by category (slice 08). `category` stays optional on the
+// browses the catalog by category. `category` stays optional on the
 // Exercise *type* so a Custom Exercise needs only a name (CONTEXT.md); a test
 // enforces that the built-ins all populate it.
 //
 // Grouped by category here purely for readability; the picker sorts by name, so
 // array order carries no meaning. Curated form-guide References ship on the big
-// barbell lifts (slice 07) — read-only, merged under the user's own at display.
+// barbell lifts — read-only, merged under the user's own at display.
 export const BUILTIN_EXERCISES: readonly Exercise[] = [
   // ── Chest ──────────────────────────────────────────────────────────────────
   {

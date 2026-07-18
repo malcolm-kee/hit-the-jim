@@ -51,7 +51,7 @@ src/
                  clock.ts, exercises.ts (the built-in exercise catalog)
   db/            schema.ts — the Dexie/IndexedDB schema (sole storage impl)
   repositories/  workout-repository.ts, exercise-repository.ts (+ tests) —
-                 the only seam through which the UI reads/writes data
+                 the UI's only data access layer
   routes/        index.tsx (home: start/resume + history), workout.$workoutId.tsx,
                  __root.tsx (shell, head, PWA registration)
   components/ui/ shadcn components

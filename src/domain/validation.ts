@@ -12,8 +12,8 @@ export const setInputSchema = z.object({
 
 export type SetInput = z.infer<typeof setInputSchema>;
 
-// The contract for a new Custom Exercise (slice 06): a required name (trimmed,
-// non-empty) and an optional Category from the fixed set. Case-insensitive
+// The contract for a new Custom Exercise: a required name (trimmed, non-empty)
+// and an optional Category from the fixed set. Case-insensitive
 // uniqueness against the live catalog is enforced in the repository, not here.
 // Validated at the UI boundary and re-checked inside the repository.
 export const customExerciseInputSchema = z.object({
@@ -23,8 +23,8 @@ export const customExerciseInputSchema = z.object({
 
 export type CustomExerciseInput = z.infer<typeof customExerciseInputSchema>;
 
-// The contract for a how-to Reference link (slice 07): a required http(s) URL and
-// an optional display label. The scheme is restricted to http/https so a stored
+// The contract for a how-to Reference link: a required http(s) URL and an
+// optional display label. The scheme is restricted to http/https so a stored
 // href is safe to open externally / render as an anchor (no javascript:/data:).
 // Validated at the UI boundary and re-checked inside the repository.
 export const referenceInputSchema = z.object({

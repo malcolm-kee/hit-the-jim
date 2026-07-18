@@ -31,13 +31,13 @@ export class HitTheJimDB extends Dexie {
       blocks: 'id, workoutId, orderKey',
       sets: 'id, blockId, orderKey',
     });
-    // v2 (slice 04): per-user ExercisePreference, keyed by `id`, looked up by
-    // `exerciseId` for the pin upsert. `pinned` is filtered in code, not indexed.
+    // v2: per-user ExercisePreference, keyed by `id`, looked up by `exerciseId`
+    // for the pin upsert. `pinned` is filtered in code, not indexed.
     this.version(2).stores({
       exercisePreferences: 'id, exerciseId',
     });
-    // v3 (slice 06): user-authored custom Exercises. Built-ins stay in code; only
-    // customs persist here. Looked up by primary `id` (name resolution) and scanned
+    // v3: user-authored custom Exercises. Built-ins stay in code; only customs
+    // persist here. Looked up by primary `id` (name resolution) and scanned
     // in code for the live-catalog union and the dup check; `name`/`deletedAt` are
     // not indexed (case-insensitive matching and tombstone filtering live in code).
     this.version(3).stores({

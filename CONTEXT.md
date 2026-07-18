@@ -20,7 +20,7 @@ A single performance of an Exercise, measured as exactly `weight × reps` — no
 _Avoid_: Rep (a rep is a count inside a Set, not the unit)
 
 **Unit**:
-The weight unit (`kg` | `lb`) a Workout was logged in, stored as entered and **stamped on the Workout** (never auto-converted). The _default_ for a new Workout comes from a single client-side seam — currently a constant returning `kg`, structured so future logic (e.g. country-code) lives in that one place. Switching the default only affects new Workouts, never rewrites history.
+The weight unit (`kg` | `lb`) a Workout was logged in, stored as entered and **stamped on the Workout** (never auto-converted). The _default_ for a new Workout comes from one client-side resolver — currently a constant returning `kg`, structured so future logic (e.g. country-code) lives in that one place. Switching the default only affects new Workouts, never rewrites history.
 _Avoid_: a global mutable unit that reinterprets stored numbers; mixing units within one Workout
 
 **Block**:
@@ -40,7 +40,7 @@ A per-user record keyed by `exerciseId` holding the user's personal layer over a
 _Avoid_: writing user data onto the Exercise definition
 
 **Pinned** (a field of ExercisePreference):
-A per-user flag marking an Exercise as a daily-driver. The logging picker shows pinned Exercises by default (short list); the full catalog is reachable via search-all.
+A per-user flag marking an Exercise for the default picker list. The logging picker shows pinned Exercises by default (short list); the full catalog is reachable via search-all.
 _Avoid_: Favorite, hidden (the model is a show-only-pinned whitelist, not a blacklist)
 
 **Reference** (a field of ExercisePreference):

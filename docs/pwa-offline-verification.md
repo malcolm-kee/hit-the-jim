@@ -1,4 +1,4 @@
-# PWA offline verification (Slice 09)
+# PWA offline verification
 
 How to prove the app is installable and loads with **zero network**. Service workers
 only run from a production build over a secure context (`localhost` counts), so this is
@@ -51,7 +51,7 @@ grep -o 'createHandlerBoundToURL("/_shell.html")' dist/client/sw.js  # navigatio
 7. **Install**: with network back, the browser offers "Install" (or the address-bar
    install icon). Installed app launches standalone with the dumbbell icon and title.
 
-## How this was verified for Slice 09
+## How this was verified
 
 Driven headlessly against `pnpm preview` (Chrome):
 

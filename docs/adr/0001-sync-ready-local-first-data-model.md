@@ -46,7 +46,7 @@ None of this requires a CRDT or any sync code today.
   must remember to exclude them.
 - Fractional keys are slightly less intuitive than integer positions and need a
   rebalancing strategy in pathological cases.
-- The repository seam adds one layer of indirection, accepted as the price of
+- The repository layer adds one layer of indirection, accepted as the price of
   swappable storage/sync.
 - The conflict-resolution strategy (last-write-wins granularity vs. CRDT) is left open
   and will be decided when sync is actually built; the schema above is compatible with a
