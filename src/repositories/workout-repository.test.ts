@@ -62,10 +62,12 @@ describe('WorkoutRepository', () => {
     const block = await repo.addBlock(workout.id, SQUAT);
     expectSyncMeta(block);
     expect(block.exerciseId).toBe(SQUAT);
+    expect(block.doneAt).toBeNull();
     let view = await repo.getWorkoutView(workout.id);
     expect(view?.blocks).toHaveLength(1);
     expect(view?.blocks[0]?.exercise?.name).toBe('Barbell Back Squat');
     expect(view?.blocks[0]?.sets).toHaveLength(0);
+    expect(view?.blocks[0]?.done).toBe(false);
 
     // Log two Sets.
     await repo.addSet(block.id, { weight: 100, reps: 5 });
@@ -78,6 +80,8 @@ describe('WorkoutRepository', () => {
     await repo.finishWorkout(workout.id);
     const finished = await repo.getWorkoutView(workout.id);
     expect(finished?.workout.finishedAt).toBeGreaterThan(0);
+    expect(finished?.blocks[0]?.done).toBe(true);
+    expect(finished?.blocks[0]?.block.doneAt).toBeGreaterThan(0);
     expect(await repo.getActiveWorkout()).toBeUndefined();
   });
 
@@ -291,10 +295,12 @@ describe('WorkoutRepository', () => {
 
       // Add: a Block and a Set both attach to a finished Workout.
       const bench = await repo.addBlock(workoutId, BENCH);
+      expect(bench.doneAt).toBeGreaterThan(0);
       await repo.addSet(blockId, { weight: 60, reps: 8 });
       let view = await repo.getWorkoutView(workoutId);
       expect(view?.blocks).toHaveLength(2);
       expect(view?.blocks[0]?.sets).toHaveLength(3);
+      expect(view?.blocks.every((b) => b.done)).toBe(true);
 
       // Remove a Set (tombstoned, not gone): it leaves the view, the row is retained.
       const dropped = view!.blocks[0]!.sets[0]!;
@@ -320,6 +326,29 @@ describe('WorkoutRepository', () => {
       for (const id of setIds) {
         expect((await db.sets.get(id))?.deletedAt).toBeGreaterThan(0);
       }
+    });
+
+    it('marks an in-progress Block as done without finishing the Workout', async () => {
+      const workout = await repo.startWorkout();
+      const block = await repo.addBlock(workout.id, SQUAT);
+
+      await repo.markBlockDone(block.id);
+
+      const view = await repo.getWorkoutView(workout.id);
+      expect(view?.workout.finishedAt).toBeNull();
+      expect(view?.blocks[0]?.done).toBe(true);
+      expect(view?.blocks[0]?.block.doneAt).toBeGreaterThan(0);
+      expect((await repo.getActiveWorkout())?.id).toBe(workout.id);
+    });
+
+    it('treats legacy Blocks in finished Workouts as done even without doneAt', async () => {
+      const { workoutId, blockId } = await finishedWithSets(1);
+      await db.blocks.update(blockId, { doneAt: undefined });
+
+      const view = await repo.getWorkoutView(workoutId);
+      expect(view?.workout.finishedAt).toBeGreaterThan(0);
+      expect(view?.blocks[0]?.block.doneAt).toBeUndefined();
+      expect(view?.blocks[0]?.done).toBe(true);
     });
 
     it('reorders Blocks via fractional orderKey, mutating only the moved row', async () => {

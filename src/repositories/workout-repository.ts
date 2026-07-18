@@ -23,6 +23,12 @@ export interface BlockView {
   /** Resolved from the catalog; undefined if the id no longer resolves (defensive). */
   exercise: Exercise | undefined;
   sets: WorkoutSet[];
+  /**
+   * Whether this Block should render as done. Derived from `block.doneAt` and the
+   * parent Workout's finished state so pre-`doneAt` finished Workouts remain
+   * backward-compatible.
+   */
+  done: boolean;
 }
 
 /** A Workout plus its ordered Blocks — everything needed to render one session. */
@@ -86,6 +92,8 @@ export interface WorkoutRepository {
   addSet(blockId: string, input: SetInput): Promise<WorkoutSet>;
   /** Change a Set's weight/reps. Throws on invalid weight/reps. */
   updateSet(setId: string, input: SetInput): Promise<void>;
+  /** Mark one Block as done, collapsing its logging inputs in the UI. */
+  markBlockDone(blockId: string): Promise<void>;
   /** Soft-delete a Set (tombstone); it leaves all reads but the row is retained. */
   removeSet(setId: string): Promise<void>;
   /** Soft-delete a Block and cascade-tombstone its Sets. */
@@ -181,7 +189,12 @@ export function createWorkoutRepository(db: HitTheJimDB): WorkoutRepository {
           const sets = (await db.sets.where('blockId').equals(block.id).toArray())
             .filter((s) => s.deletedAt === null)
             .sort(byOrderKey);
-          return { block, exercise: exercises.get(block.exerciseId), sets };
+          return {
+            block,
+            exercise: exercises.get(block.exerciseId),
+            sets,
+            done: block.doneAt != null || workout.finishedAt !== null,
+          };
         }),
       );
 
@@ -271,6 +284,7 @@ export function createWorkoutRepository(db: HitTheJimDB): WorkoutRepository {
           ...syncMeta(),
           workoutId,
           exerciseId,
+          doneAt: workout.finishedAt === null ? null : now(),
           orderKey: generateKeyBetween(siblings.at(-1)?.orderKey ?? null, null),
         };
         await db.blocks.add(block);
@@ -305,6 +319,16 @@ export function createWorkoutRepository(db: HitTheJimDB): WorkoutRepository {
     async updateSet(setId, input) {
       const { weight, reps } = setInputSchema.parse(input);
       await db.sets.update(setId, { weight, reps, updatedAt: now() });
+    },
+
+    async markBlockDone(blockId) {
+      await db.transaction('rw', db.blocks, db.workouts, async () => {
+        const block = await db.blocks.get(blockId);
+        if (!block || block.deletedAt !== null) throw new Error(`Block ${blockId} not found`);
+        const ts = now();
+        await db.blocks.update(blockId, { doneAt: ts, updatedAt: ts });
+        await touch(block.workoutId);
+      });
     },
 
     async removeSet(setId) {
@@ -361,7 +385,13 @@ export function createWorkoutRepository(db: HitTheJimDB): WorkoutRepository {
 
     async finishWorkout(workoutId) {
       const ts = now();
-      await db.workouts.update(workoutId, { finishedAt: ts, updatedAt: ts });
+      await db.transaction('rw', db.workouts, db.blocks, async () => {
+        const blocks = (await db.blocks.where('workoutId').equals(workoutId).toArray()).filter(
+          (b) => b.deletedAt === null && b.doneAt == null,
+        );
+        await Promise.all(blocks.map((b) => db.blocks.update(b.id, { doneAt: ts, updatedAt: ts })));
+        await db.workouts.update(workoutId, { finishedAt: ts, updatedAt: ts });
+      });
     },
 
     async deleteWorkout(workoutId) {

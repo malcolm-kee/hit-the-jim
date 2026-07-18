@@ -46,6 +46,7 @@ import {
   SelectValue,
 } from '#/components/ui/select.tsx';
 import { Textarea } from '#/components/ui/textarea.tsx';
+import { formatSetSummary } from '#/domain/set-summary.ts';
 import {
   CATEGORIES,
   type Category,
@@ -258,6 +259,10 @@ function BlockCard({
 }) {
   const lastSet = block.sets.at(-1);
   const [setsParent] = useAutoAnimate();
+  const [expanded, setExpanded] = useState(!block.done);
+  useEffect(() => {
+    if (block.done) setExpanded(false);
+  }, [block.done]);
   // Previous performance ("last time"): the most recent prior Sets for this
   // Exercise, drawn from finished Workouts. Read-only display + seed source.
   const previousPerformance = useLiveQuery(
@@ -270,14 +275,45 @@ function BlockCard({
   const seed = lastSet ?? firstPrevious;
 
   const Icon = block.exercise?.category ? CATEGORY_ICONS[block.exercise.category] : Dumbbell;
+  const detailsVisible = !block.done || expanded;
+  const setSummary = formatSetSummary(block.sets, unit);
+
+  async function handleDone() {
+    await workoutRepository.markBlockDone(block.block.id);
+    setExpanded(false);
+  }
 
   return (
     <section className="flex flex-col gap-3 rounded-lg border p-4">
       <div className="flex items-center gap-2">
-        <div className="flex items-center gap-1">
+        <div className="flex min-w-0 flex-1 items-center gap-1">
           <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
-          <h2 className="flex-1 font-semibold">{block.exercise?.name ?? 'Unknown exercise'}</h2>
+          <h2 className="min-w-0 flex-1 truncate font-semibold">
+            {block.exercise?.name ?? 'Unknown exercise'}
+          </h2>
+          {block.done && (
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-green-700">
+              <Check className="size-3.5" /> Done
+            </span>
+          )}
         </div>
+        {block.done ? (
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label={expanded ? 'Collapse exercise' : 'Expand exercise'}
+            aria-expanded={expanded}
+            onClick={() => setExpanded((open) => !open)}
+          >
+            {expanded ? <ChevronUp /> : <ChevronDown />}
+          </Button>
+        ) : (
+          showAppend && (
+            <Button size="sm" variant="secondary" onClick={() => void handleDone()}>
+              <Check /> Done
+            </Button>
+          )
+        )}
         {editing && (
           <div className="flex items-center gap-1">
             <Button
@@ -311,46 +347,54 @@ function BlockCard({
         )}
       </div>
 
-      <BlockReferences exerciseId={block.block.exerciseId} />
+      {detailsVisible ? (
+        <>
+          <BlockReferences exerciseId={block.block.exerciseId} />
 
-      {showAppend && previousPerformance && previousPerformance.length > 0 && (
-        <p className="text-xs text-muted-foreground">
-          Last time:{' '}
-          <span className="tabular-nums">
-            {previousPerformance.map((s) => `${s.weight}×${s.reps}`).join(', ')}
-          </span>
-        </p>
-      )}
-
-      {block.sets.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No sets yet.</p>
-      ) : (
-        <ol ref={setsParent} className="flex flex-col gap-1">
-          {block.sets.map((set, i) =>
-            editing ? (
-              <EditableSetRow
-                key={set.id}
-                set={set}
-                index={i}
-                canMoveUp={i > 0}
-                canMoveDown={i < block.sets.length - 1}
-              />
-            ) : (
-              <li key={set.id} className="flex items-baseline gap-3 text-sm">
-                <span className="w-5 text-right tabular-nums text-muted-foreground">{i + 1}</span>
-                <span className="tabular-nums">
-                  {set.weight} {unit} × {set.reps}
-                </span>
-              </li>
-            ),
+          {showAppend && previousPerformance && previousPerformance.length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              Last time:{' '}
+              <span className="tabular-nums">
+                {previousPerformance.map((s) => `${s.weight}×${s.reps}`).join(', ')}
+              </span>
+            </p>
           )}
-        </ol>
-      )}
 
-      {showAppend && (
-        // Re-keyed on the seed's id so the draft re-seeds when a Set is committed
-        // (clone the row above) or when last-time history loads in for the first Set.
-        <SetEntry key={seed?.id ?? 'first'} blockId={block.block.id} seed={seed} />
+          {block.sets.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No sets yet.</p>
+          ) : (
+            <ol ref={setsParent} className="flex flex-col gap-1">
+              {block.sets.map((set, i) =>
+                editing ? (
+                  <EditableSetRow
+                    key={set.id}
+                    set={set}
+                    index={i}
+                    canMoveUp={i > 0}
+                    canMoveDown={i < block.sets.length - 1}
+                  />
+                ) : (
+                  <li key={set.id} className="flex items-baseline gap-3 text-sm">
+                    <span className="w-5 text-right tabular-nums text-muted-foreground">
+                      {i + 1}
+                    </span>
+                    <span className="tabular-nums">
+                      {set.weight} {unit} × {set.reps}
+                    </span>
+                  </li>
+                ),
+              )}
+            </ol>
+          )}
+
+          {showAppend && (
+            // Re-keyed on the seed's id so the draft re-seeds when a Set is committed
+            // (clone the row above) or when last-time history loads in for the first Set.
+            <SetEntry key={seed?.id ?? 'first'} blockId={block.block.id} seed={seed} />
+          )}
+        </>
+      ) : (
+        <p className="truncate text-sm tabular-nums text-muted-foreground">{setSummary}</p>
       )}
     </section>
   );

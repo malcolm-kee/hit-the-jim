@@ -39,6 +39,8 @@ export interface Workout extends SyncMeta {
 export interface Block extends SyncMeta {
   workoutId: string;
   exerciseId: string;
+  /** Null/absent === still being logged; timestamp once the Block is marked done. */
+  doneAt?: number | null;
   /** Fractional order key (ADR 0001) — insert/reorder mutates one row, not all siblings. */
   orderKey: string;
 }
