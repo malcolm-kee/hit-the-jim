@@ -3,16 +3,24 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   ArrowLeft,
+  Backpack,
+  BicepsFlexed,
+  Dumbbell,
   Check,
   ChevronDown,
   ChevronUp,
+  CircleDot,
   ExternalLink,
+  Footprints,
   Link2,
   Pencil,
   Pin,
   Plus,
+  Shield,
+  Shirt,
   Trash2,
   X,
+  type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -261,10 +269,15 @@ function BlockCard({
   // from last time's first Set when there is history; otherwise blank.
   const seed = lastSet ?? firstPrevious;
 
+  const Icon = block.exercise?.category ? CATEGORY_ICONS[block.exercise.category] : Dumbbell;
+
   return (
     <section className="flex flex-col gap-3 rounded-lg border p-4">
       <div className="flex items-center gap-2">
-        <h2 className="flex-1 font-semibold">{block.exercise?.name ?? 'Unknown exercise'}</h2>
+        <div className="flex items-center gap-1">
+          <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+          <h2 className="flex-1 font-semibold">{block.exercise?.name ?? 'Unknown exercise'}</h2>
+        </div>
         {editing && (
           <div className="flex items-center gap-1">
             <Button
@@ -726,11 +739,6 @@ function ExercisePicker({
           {/* Category chips browse the full catalog: "All" is the
               pinned-only default; a chip filters to that Category, pinned-first. */}
           <div className="flex gap-1.5 overflow-x-auto pb-1">
-            <CategoryChip
-              label="All"
-              active={category === null}
-              onClick={() => setCategory(null)}
-            />
             {CATEGORIES.map((c) => (
               <CategoryChip
                 key={c}
@@ -812,26 +820,38 @@ function ExercisePicker({
 }
 
 /** A single category filter chip for the picker's browse row. */
+const CATEGORY_ICONS: Record<Category, LucideIcon> = {
+  chest: Shield,
+  back: Backpack,
+  legs: Footprints,
+  shoulders: Shirt,
+  arms: BicepsFlexed,
+  core: CircleDot,
+};
+
 function CategoryChip({
   label,
   active,
   onClick,
 }: {
-  label: string;
+  label: Category;
   active: boolean;
   onClick: () => void;
 }) {
+  const Icon = CATEGORY_ICONS[label];
+
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`shrink-0 rounded-full border px-3 py-1 text-xs capitalize transition-colors ${
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs capitalize transition-colors ${
         active
           ? 'border-primary bg-primary text-primary-foreground'
           : 'text-muted-foreground hover:bg-accent'
       }`}
     >
+      <Icon aria-hidden="true" className="size-4.5" />
       {label}
     </button>
   );
