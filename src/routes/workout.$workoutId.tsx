@@ -354,9 +354,7 @@ function BlockCard({
           {showAppend && previousPerformance && previousPerformance.length > 0 && (
             <p className="text-xs text-muted-foreground">
               Last time:{' '}
-              <span className="tabular-nums">
-                {previousPerformance.map((s) => `${s.weight}×${s.reps}`).join(', ')}
-              </span>
+              <span className="tabular-nums">{formatSetSummary(previousPerformance, unit)}</span>
             </p>
           )}
 
