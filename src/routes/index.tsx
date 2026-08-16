@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { ChevronRight, Dumbbell, Play } from 'lucide-react';
 
+import { TrainingActivity } from '#/components/training-activity.tsx';
 import { Button } from '#/components/ui/button.tsx';
 import { workoutRepository } from '#/repositories/workout-repository.ts';
 
@@ -50,6 +51,8 @@ function Home() {
           </Button>
         </section>
       )}
+
+      <TrainingActivity />
 
       <History />
     </main>

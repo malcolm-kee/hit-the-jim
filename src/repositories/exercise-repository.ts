@@ -276,17 +276,17 @@ export function createExerciseRepository(db: HitTheJimDB): ExerciseRepository {
       const shipped = getExercise(exerciseId)?.references ?? [];
       const user = (await getPreference(exerciseId))?.references ?? [];
       return [
-        ...shipped.map(
-          (r): ResolvedReference => ({ source: 'shipped', url: r.url, label: r.label }),
-        ),
-        ...user.map(
-          (r): ResolvedReference => ({
-            source: 'user',
-            id: r.id,
-            url: r.url,
-            label: r.label,
-          }),
-        ),
+        ...shipped.map((r): ResolvedReference => ({
+          source: 'shipped',
+          url: r.url,
+          label: r.label,
+        })),
+        ...user.map((r): ResolvedReference => ({
+          source: 'user',
+          id: r.id,
+          url: r.url,
+          label: r.label,
+        })),
       ];
     },
 

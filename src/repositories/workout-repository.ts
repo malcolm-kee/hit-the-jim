@@ -3,6 +3,10 @@ import { generateKeyBetween } from 'fractional-indexing';
 import { db as appDb, type HitTheJimDB } from '#/db/schema.ts';
 import { now, today } from '#/domain/clock.ts';
 import { newId } from '#/domain/ids.ts';
+import {
+  aggregateTrainingActivity,
+  type TrainingActivityData,
+} from '#/domain/training-activity.ts';
 import type { Block, Exercise, Workout, WorkoutSet } from '#/domain/types.ts';
 import { resolveDefaultUnit } from '#/domain/unit.ts';
 import { setInputSchema, type SetInput } from '#/domain/validation.ts';
@@ -64,6 +68,12 @@ export interface WorkoutRepository {
    * tombstoned (`deletedAt != null`) Workouts.
    */
   listFinishedWorkouts(): Promise<WorkoutSummary[]>;
+  /**
+   * Fixed eight-week descriptive activity ending in the current calendar week.
+   * Weeks start Monday; counts use Workout.date and include only finished,
+   * non-tombstoned Workouts.
+   */
+  getTrainingActivity(referenceDate?: string): Promise<TrainingActivityData>;
   /** A full Workout with ordered Blocks/Sets, or undefined if missing/deleted. */
   getWorkoutView(workoutId: string): Promise<WorkoutView | undefined>;
   /**
@@ -167,6 +177,10 @@ export function createWorkoutRepository(db: HitTheJimDB): WorkoutRepository {
           };
         }),
       );
+    },
+
+    async getTrainingActivity(referenceDate = today()) {
+      return aggregateTrainingActivity(await db.workouts.toArray(), referenceDate);
     },
 
     async getWorkoutView(workoutId) {

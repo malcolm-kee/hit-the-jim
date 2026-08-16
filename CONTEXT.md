@@ -35,6 +35,10 @@ _Avoid_: Session, Routine, using "workout" to mean a plan; "active workout" is j
 A read-only display, shown while logging a Block, of your most recent Sets for that Exercise ("last time: 100×5, 100×5, 95×5"). It is a filtered _read_ of existing Sets, not a computed metric — so it is in v1. The dividing line for v1: **listing/reading your logged data is in; deriving new numbers from it (trends, PRs, 1RM estimates, volume) is out.**
 _Avoid_: treating this as analytics; it computes nothing
 
+**Training activity**:
+A basic descriptive view of finished Workouts across fixed calendar weeks, intended to answer “Am I consistently training?” without imposing a target or judgement. It counts finished, non-deleted Workouts by their Workout date; it does not derive performance, progression, volume, or a score.
+_Avoid_: streaks, goals, expected Workout frequency, success percentages, motivational judgements
+
 **ExercisePreference**:
 A per-user record keyed by `exerciseId` holding the user's personal layer over an Exercise: `{ exerciseId, pinned, references }`. Per-user data that syncs; never touches the (possibly read-only) Exercise definition. Works identically for Built-in and Custom Exercises.
 _Avoid_: writing user data onto the Exercise definition
@@ -63,7 +67,7 @@ A Built-in Exercise ships with the app, is read-only, and has a stable well-know
 - **Auto-progression** (linear progression, automatic weight increases, deload logic) — _rejected by the owner_, not merely deferred: it does not reflect how people actually train. Targets/prescriptions are not a feature.
 - **Supersets** (alternating-exercise grouping across Blocks) — _deferred_. You can still log both exercises as separate Blocks; only the alternating choreography is unrepresented.
 - **Bodyweight exercises** — _not handled_. No bodyweight modeling, no stored bodyweight, and the built-in catalog excludes bodyweight movements. `weight` must be a positive loaded value.
-- **Analytics & export** (charts, PR tracking, volume calculations, export to Excel/CSV) — _deferred_, and primarily a desktop concern. v1 is mobile-first logging.
+- **Advanced analytics & export** (Exercise progress, PR tracking, volume calculations, estimated 1RM, export to Excel/CSV) — _deferred_, and primarily a desktop concern. Basic descriptive Training activity across calendar weeks is in scope; prescribed progression, targets, streaks, and performance scoring remain out of scope.
 - **PWA push notifications & background sync** — _deferred_ (background sync is moot until WebRTC sync exists).
 
 ## Example dialogue

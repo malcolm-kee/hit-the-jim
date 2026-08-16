@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { HitTheJimDB } from '#/db/schema.ts';
+import type { Workout } from '#/domain/types.ts';
 
 import { createExerciseRepository } from './exercise-repository.ts';
 import {
@@ -255,6 +256,59 @@ describe('WorkoutRepository', () => {
       await db.workouts.update(id, { deletedAt: Date.now() });
 
       expect(await repo.getWorkoutView(id)).toBeUndefined();
+    });
+  });
+
+  describe('training activity', () => {
+    it('counts by Workout.date and excludes unfinished and tombstoned Workouts', async () => {
+      const base: Omit<Workout, 'id' | 'date' | 'finishedAt' | 'deletedAt'> = {
+        unit: 'kg',
+        createdAt: 1,
+        updatedAt: 1,
+      };
+      await db.workouts.bulkAdd([
+        {
+          ...base,
+          id: 'current-finished',
+          date: '2026-08-10',
+          // Deliberately unrelated to the Workout date: it must not assign the week.
+          finishedAt: Date.UTC(2020, 0, 1),
+          deletedAt: null,
+        },
+        {
+          ...base,
+          id: 'previous-finished',
+          date: '2026-08-03',
+          finishedAt: Date.UTC(2030, 0, 1),
+          deletedAt: null,
+        },
+        {
+          ...base,
+          id: 'current-tombstoned',
+          date: '2026-08-11',
+          finishedAt: 1,
+          deletedAt: 2,
+        },
+        {
+          ...base,
+          id: 'current-unfinished',
+          date: '2026-08-12',
+          finishedAt: null,
+          deletedAt: null,
+        },
+      ]);
+
+      const activity = await repo.getTrainingActivity('2026-08-12');
+
+      expect(activity.weeks).toHaveLength(8);
+      expect(activity.weeks.at(-2)?.workoutCount).toBe(1);
+      expect(activity.weeks.at(-1)).toMatchObject({
+        weekStart: '2026-08-10',
+        workoutCount: 1,
+        isCurrent: true,
+      });
+      expect(activity.currentWeekCount).toBe(1);
+      expect(activity.lastFourWeeksCount).toBe(2);
     });
   });
 

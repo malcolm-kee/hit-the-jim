@@ -5,9 +5,10 @@ logging of **Sets** (`weight × reps`) of an **Exercise** within a dated **Worko
 started live at the gym, autosaved as you train, then finished. Everything is stored
 on-device (IndexedDB) and the app works fully offline as an installable PWA.
 
-v1 is scoped to resistance training and to pure logging: no plans, no prescribed
-progression, no analytics. See [CONTEXT.md](CONTEXT.md) for the domain vocabulary and
-the full in/out-of-scope list.
+v1 is scoped to resistance training and freeform logging: no plans or prescribed
+progression. It includes basic descriptive training activity, but no performance or
+advanced analytics. See [CONTEXT.md](CONTEXT.md) for the domain vocabulary and the full
+in/out-of-scope list.
 
 ## Getting started
 
