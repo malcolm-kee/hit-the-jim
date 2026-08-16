@@ -1,9 +1,11 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronRight, Dumbbell, Play } from 'lucide-react';
+import { Dumbbell, Play } from 'lucide-react';
 
+import { ExerciseProgressCard } from '#/components/exercise-progress-card.tsx';
 import { TrainingActivity } from '#/components/training-activity.tsx';
 import { Button } from '#/components/ui/button.tsx';
+import { progressRepository } from '#/repositories/progress-repository.ts';
 import { workoutRepository } from '#/repositories/workout-repository.ts';
 
 export const Route = createFileRoute('/')({ component: Home });
@@ -54,52 +56,40 @@ function Home() {
 
       <TrainingActivity />
 
-      <History />
+      <PopularExercises />
     </main>
   );
 }
 
-function History() {
-  // 'loading' sentinel distinguishes "still reading" from "no finished workouts".
-  const summaries = useLiveQuery(
-    () => workoutRepository.listFinishedWorkouts(),
+function PopularExercises() {
+  const progress = useLiveQuery(
+    () => progressRepository.listPopularExerciseProgress(5),
     [],
     'loading' as const,
   );
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-sm font-medium text-muted-foreground">History</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-sm font-medium text-muted-foreground">Popular exercises</h2>
+        <Link to="/progress" className="text-sm text-primary underline-offset-4 hover:underline">
+          View all
+        </Link>
+      </div>
 
-      {summaries === 'loading' ? (
-        <div className="h-16 animate-pulse rounded-lg border bg-muted/30" />
-      ) : summaries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No finished workouts yet.</p>
+      {progress === 'loading' ? (
+        <div className="h-28 animate-pulse rounded-lg border bg-muted/30" />
+      ) : progress.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No logged Exercises yet.</p>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {summaries.map(({ workout, blockCount, setCount }) => (
-            <li key={workout.id}>
-              <Link
-                to="/workout/$workoutId"
-                params={{ workoutId: workout.id }}
-                className="flex items-center justify-between gap-3 rounded-lg border p-4 hover:bg-accent"
-              >
-                <div>
-                  <p className="font-semibold">{workout.date}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {plural(blockCount, 'exercise')} · {plural(setCount, 'set')}
-                  </p>
-                </div>
-                <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
-              </Link>
+        <ul className="flex flex-col gap-3">
+          {progress.map((item) => (
+            <li key={item.exerciseId}>
+              <ExerciseProgressCard progress={item} showWorkoutCount />
             </li>
           ))}
         </ul>
       )}
     </section>
   );
-}
-
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? '' : 's'}`;
 }

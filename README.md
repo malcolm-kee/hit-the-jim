@@ -6,9 +6,9 @@ started live at the gym, autosaved as you train, then finished. Everything is st
 on-device (IndexedDB) and the app works fully offline as an installable PWA.
 
 v1 is scoped to resistance training and freeform logging: no plans or prescribed
-progression. It includes basic descriptive training activity, but no performance or
-advanced analytics. See [CONTEXT.md](CONTEXT.md) for the domain vocabulary and the full
-in/out-of-scope list.
+progression. It includes basic descriptive training activity and per-Exercise best-Set
+history, but no prescriptive or advanced analytics. See [CONTEXT.md](CONTEXT.md) for the
+domain vocabulary and the full in/out-of-scope list.
 
 ## Getting started
 
@@ -51,7 +51,7 @@ src/
   domain/        Pure types + logic: types.ts, validation.ts, ids.ts, unit.ts,
                  clock.ts, exercises.ts (the built-in exercise catalog)
   db/            schema.ts — the Dexie/IndexedDB schema (sole storage impl)
-  repositories/  workout-repository.ts, exercise-repository.ts (+ tests) —
+  repositories/  workout-, exercise-, and progress-repository.ts (+ tests) —
                  the UI's only data access layer
   routes/        index.tsx (home: start/resume + history), workout.$workoutId.tsx,
                  __root.tsx (shell, head, PWA registration)

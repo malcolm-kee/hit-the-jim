@@ -289,7 +289,17 @@ function BlockCard({
         <div className="flex min-w-0 flex-1 items-center gap-1">
           <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
           <h2 className="min-w-0 flex-1 truncate font-semibold">
-            {block.exercise?.name ?? 'Unknown exercise'}
+            {!showAppend && block.exercise ? (
+              <Link
+                to="/progress/exercise/$exerciseId"
+                params={{ exerciseId: block.block.exerciseId }}
+                className="underline-offset-4 hover:text-primary hover:underline"
+              >
+                {block.exercise.name}
+              </Link>
+            ) : (
+              (block.exercise?.name ?? 'Unknown exercise')
+            )}
           </h2>
           {block.done && (
             <span className="inline-flex items-center gap-1 text-xs font-medium text-green-700">

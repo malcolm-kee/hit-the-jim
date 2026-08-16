@@ -39,6 +39,10 @@ _Avoid_: treating this as analytics; it computes nothing
 A basic descriptive view of finished Workouts across fixed calendar weeks, intended to answer “Am I consistently training?” without imposing a target or judgement. It counts finished, non-deleted Workouts by their Workout date; it does not derive performance, progression, volume, or a score.
 _Avoid_: streaks, goals, expected Workout frequency, success percentages, motivational judgements
 
+**Exercise progress**:
+A descriptive per-Exercise view of logged Sets over time. Each finished Workout contributes at most one point per Unit: the greatest-weight Set across every live Block for that Exercise, with greater reps breaking equal-weight ties. kg and lb histories stay separate and stored values are never converted. This answers “How has this Exercise changed over time?” without judging the change or prescribing what comes next.
+_Avoid_: improvement/regression labels, estimated 1RM, volume, targets, automated progression, or Workout scoring
+
 **ExercisePreference**:
 A per-user record keyed by `exerciseId` holding the user's personal layer over an Exercise: `{ exerciseId, pinned, references }`. Per-user data that syncs; never touches the (possibly read-only) Exercise definition. Works identically for Built-in and Custom Exercises.
 _Avoid_: writing user data onto the Exercise definition
@@ -67,7 +71,7 @@ A Built-in Exercise ships with the app, is read-only, and has a stable well-know
 - **Auto-progression** (linear progression, automatic weight increases, deload logic) — _rejected by the owner_, not merely deferred: it does not reflect how people actually train. Targets/prescriptions are not a feature.
 - **Supersets** (alternating-exercise grouping across Blocks) — _deferred_. You can still log both exercises as separate Blocks; only the alternating choreography is unrepresented.
 - **Bodyweight exercises** — _not handled_. No bodyweight modeling, no stored bodyweight, and the built-in catalog excludes bodyweight movements. `weight` must be a positive loaded value.
-- **Advanced analytics & export** (Exercise progress, PR tracking, volume calculations, estimated 1RM, export to Excel/CSV) — _deferred_, and primarily a desktop concern. Basic descriptive Training activity across calendar weeks is in scope; prescribed progression, targets, streaks, and performance scoring remain out of scope.
+- **Advanced analytics & export** (PR tracking, volume calculations, estimated 1RM, global scoring, muscle-group analytics, export to Excel/CSV) — _deferred_, and primarily a desktop concern. Basic descriptive Training activity and per-Exercise best-Set trends are in scope; automated/prescribed progression, targets, streaks, goals, and performance scoring remain out of scope.
 - **PWA push notifications & background sync** — _deferred_ (background sync is moot until WebRTC sync exists).
 
 ## Example dialogue

@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 
 import type { TrainingActivityWeek } from '#/domain/training-activity.ts';
@@ -44,7 +45,11 @@ export function TrainingActivity() {
         Training activity
       </h2>
 
-      <div className="rounded-lg border bg-card/70 p-4 shadow-xs">
+      <Link
+        to="/history"
+        aria-label="View workout history"
+        className="block rounded-lg border bg-card/70 p-4 shadow-xs transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
           <p className="font-semibold">{formatWorkoutCount(activity.currentWeekCount)} this week</p>
           <p className="shrink-0 text-sm text-muted-foreground">
@@ -66,7 +71,8 @@ export function TrainingActivity() {
             No finished workouts in the last 8 weeks.
           </p>
         )}
-      </div>
+        <p className="mt-3 text-right text-xs font-medium text-primary">View workout history →</p>
+      </Link>
     </section>
   );
 }
