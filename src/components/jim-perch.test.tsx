@@ -76,4 +76,11 @@ describe('JimPerch', () => {
     );
     expect(reduced.container.querySelector('img')?.className).not.toContain('jim-pat-bounce');
   });
+
+  it('applies the workout rep bounce animation for custom exercise poses when animated', () => {
+    const { container } = render(<JimPerch pose="dumbbell-biceps-curl" animate />);
+    const img = container.querySelector('img');
+    expect(img?.getAttribute('src')).toBe('/jim/dumbbell-biceps-curl.webp');
+    expect(img?.className).toContain('jim-squat-rep');
+  });
 });

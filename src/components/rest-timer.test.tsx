@@ -239,7 +239,7 @@ describe('RestTimer', () => {
     });
     expect(getPerch().dataset.jimPose).toBe('doze');
 
-    // Logging a set briefly switches Jim to squat with a SET badge, then returns to doze
+    // Logging a set briefly switches Jim to squat (generic fallback) with a SET badge, then returns to doze
     rerender(<RestTimer workoutId="workout-1" setLoggedEvent={{ setNumber: 3, nonce: 1 }} />);
     expect(getPerch().dataset.jimPose).toBe('squat');
     expect(screen.getByText('SET 3!')).toBeTruthy();
@@ -249,5 +249,19 @@ describe('RestTimer', () => {
     });
     expect(getPerch().dataset.jimPose).toBe('doze');
     expect(screen.queryByText('SET 3!')).toBeNull();
+
+    // Logging a set for a mapped exercise celebrates with that exercise's custom Jim sprite
+    rerender(
+      <RestTimer
+        workoutId="workout-1"
+        setLoggedEvent={{
+          setNumber: 4,
+          nonce: 2,
+          exercise: { id: 'builtin:dumbbell-biceps-curl', name: 'Dumbbell Biceps Curl' },
+        }}
+      />,
+    );
+    expect(getPerch().dataset.jimPose).toBe('dumbbell-biceps-curl');
+    expect(screen.getByText('SET 4!')).toBeTruthy();
   });
 });

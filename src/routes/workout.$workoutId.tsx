@@ -117,8 +117,8 @@ function WorkoutScreen() {
   // The append/add affordances: always for an in-progress session, and in edit mode.
   const showAppend = !finished || editing;
 
-  function handleSetLogged(setNumber: number) {
-    setSetLoggedEvent((prev) => ({ setNumber, nonce: (prev?.nonce ?? 0) + 1 }));
+  function handleSetLogged(setNumber: number, exercise?: Exercise) {
+    setSetLoggedEvent((prev) => ({ setNumber, nonce: (prev?.nonce ?? 0) + 1, exercise }));
   }
 
   async function handleFinish() {
@@ -272,7 +272,7 @@ function BlockCard({
   showAppend: boolean;
   canMoveUp: boolean;
   canMoveDown: boolean;
-  onSetLogged: (setNumber: number) => void;
+  onSetLogged: (setNumber: number, exercise?: Exercise) => void;
 }) {
   const lastSet = block.sets.at(-1);
   const [setsParent] = useAutoAnimate();
@@ -441,7 +441,7 @@ function BlockCard({
               blockId={block.block.id}
               seed={seed}
               nextSetNumber={block.sets.length + 1}
-              onSetLogged={onSetLogged}
+              onSetLogged={(setNumber) => onSetLogged(setNumber, block.exercise)}
             />
           )}
         </>

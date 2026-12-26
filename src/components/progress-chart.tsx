@@ -43,7 +43,7 @@ export function ProgressChart({
       >
         {selected && pointLabel(selected)}
       </p>
-      <div className={perch ? 'relative mt-6' : 'relative'}>
+      <div className={perch ? 'relative mt-10' : 'relative'}>
         {perch}
         <div className="pj-card overflow-x-auto p-3">
           <svg

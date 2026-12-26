@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 
 import { JimPerch } from '#/components/jim-perch.tsx';
 import { ProgressChart } from '#/components/progress-chart.tsx';
+import { resolveExerciseJimPose } from '#/domain/jim-sprites.ts';
 import type { Unit } from '#/domain/types.ts';
 import { progressRepository } from '#/repositories/progress-repository.ts';
 
@@ -46,6 +47,7 @@ function ExerciseProgressScreen() {
 
   const selectedUnit = unit ?? progress.defaultUnit;
   const points = progress.pointsByUnit[selectedUnit];
+  const jimPose = resolveExerciseJimPose(progress.exercise);
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-5 py-6">
@@ -102,7 +104,7 @@ function ExerciseProgressScreen() {
 
         {points.length === 1 ? (
           <div className="relative mt-11">
-            <JimPerch pose="squat" align="right" />
+            <JimPerch pose={jimPose} align="right" />
             <div className="pj-card p-5 text-center">
               <p className="text-lg font-extrabold text-primary tabular-nums">
                 {points[0]!.bestSet.weight} {selectedUnit} × {points[0]!.bestSet.reps}
@@ -117,7 +119,7 @@ function ExerciseProgressScreen() {
           <ProgressChart
             points={points}
             unit={selectedUnit}
-            perch={<JimPerch pose="squat" align="right" />}
+            perch={<JimPerch pose={jimPose} align="right" />}
           />
         )}
       </section>

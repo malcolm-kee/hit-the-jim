@@ -1,6 +1,6 @@
 import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 
-import { JIM_SPRITES, type JimPose } from '#/domain/jim-sprites.ts';
+import { isWorkoutJimPose, JIM_SPRITES, type JimPose } from '#/domain/jim-sprites.ts';
 import { cn } from '#/lib/utils.ts';
 
 export interface JimPerchProps {
@@ -66,7 +66,7 @@ export function JimPerch({
 
   const activeFrame = shouldLoopFrames ? frameIndex % spec.frames.length : 0;
   const renderedWidth = width ?? spec.displayWidth;
-  const playSquatBounce = pose === 'squat' && animate && !reducedMotion;
+  const playWorkoutBounce = isWorkoutJimPose(pose) && animate && !reducedMotion;
   const playPatBounce = pose === 'stretch-pat' && animate && !reducedMotion;
 
   const style = {
@@ -87,7 +87,7 @@ export function JimPerch({
           className={cn(
             'jim-perch-img block h-auto w-full',
             index === activeFrame ? 'block' : 'hidden',
-            playSquatBounce && 'jim-squat-rep',
+            playWorkoutBounce && 'jim-squat-rep',
             playPatBounce && 'jim-pat-bounce',
           )}
         />

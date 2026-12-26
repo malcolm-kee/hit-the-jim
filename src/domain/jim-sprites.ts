@@ -1,6 +1,29 @@
 import type { RestTimerMilestone } from '#/domain/rest-timer.ts';
 
-export type JimPose = 'stretch' | 'stretch-pat' | 'sit' | 'squat' | 'flop' | 'doze';
+export type JimExercisePose =
+  | 'squat'
+  | 'barbell-deadlift'
+  | 'cable-lat-pulldown'
+  | 'dumbbell-bench-press'
+  | 'dumbbell-biceps-curl'
+  | 'dumbbell-hammer-curl'
+  | 'dumbbell-incline-bench-press'
+  | 'dumbbell-lateral-raise'
+  | 'dumbbell-romanian-deadlift'
+  | 'dumbbell-row'
+  | 'dumbbell-shoulder-press'
+  | 'lying-tricep-extension'
+  | 'seated-shoulder-press';
+
+export type JimPose = 'stretch' | 'stretch-pat' | 'sit' | 'flop' | 'doze' | JimExercisePose;
+
+/** Generic workout fallback pose used for exercises without a dedicated custom sprite. */
+export const DEFAULT_WORKOUT_JIM_POSE: JimExercisePose = 'squat';
+
+export interface JimExerciseRef {
+  readonly id?: string;
+  readonly name?: string;
+}
 
 export interface JimSpriteSpec {
   readonly id: JimPose;
@@ -65,6 +88,126 @@ export const JIM_SPRITES: Readonly<Record<JimPose, JimSpriteSpec>> = {
     displayWidth: 74,
     alt: 'Jim the gym cat attempting a barbell squat',
   },
+  'barbell-deadlift': {
+    id: 'barbell-deadlift',
+    frames: ['/jim/barbell-deadlift.webp'],
+    frameWidth: 200,
+    frameHeight: 148,
+    fps: 0,
+    surfaceY: 0.95,
+    displayWidth: 76,
+    alt: 'Jim the gym cat doing a barbell deadlift',
+  },
+  'cable-lat-pulldown': {
+    id: 'cable-lat-pulldown',
+    frames: ['/jim/cable-lat-pulldown.webp'],
+    frameWidth: 200,
+    frameHeight: 248,
+    fps: 0,
+    surfaceY: 0.96,
+    displayWidth: 60,
+    alt: 'Jim the gym cat doing a cable lat pulldown',
+  },
+  'dumbbell-bench-press': {
+    id: 'dumbbell-bench-press',
+    frames: ['/jim/dumbbell-bench-press.webp'],
+    frameWidth: 200,
+    frameHeight: 163,
+    fps: 0,
+    surfaceY: 0.95,
+    displayWidth: 78,
+    alt: 'Jim the gym cat doing a dumbbell bench press',
+  },
+  'dumbbell-biceps-curl': {
+    id: 'dumbbell-biceps-curl',
+    frames: ['/jim/dumbbell-biceps-curl.webp'],
+    frameWidth: 200,
+    frameHeight: 198,
+    fps: 0,
+    surfaceY: 0.95,
+    displayWidth: 62,
+    alt: 'Jim the gym cat doing dumbbell biceps curls',
+  },
+  'dumbbell-hammer-curl': {
+    id: 'dumbbell-hammer-curl',
+    frames: ['/jim/dumbbell-hammer-curl.webp'],
+    frameWidth: 160,
+    frameHeight: 162,
+    fps: 0,
+    surfaceY: 0.95,
+    displayWidth: 56,
+    alt: 'Jim the gym cat doing dumbbell hammer curls',
+  },
+  'dumbbell-incline-bench-press': {
+    id: 'dumbbell-incline-bench-press',
+    frames: ['/jim/dumbbell-incline-bench-press.webp'],
+    frameWidth: 200,
+    frameHeight: 191,
+    fps: 0,
+    surfaceY: 0.95,
+    displayWidth: 68,
+    alt: 'Jim the gym cat doing a dumbbell incline bench press',
+  },
+  'dumbbell-lateral-raise': {
+    id: 'dumbbell-lateral-raise',
+    frames: ['/jim/dumbbell-lateral-raise.webp'],
+    frameWidth: 200,
+    frameHeight: 183,
+    fps: 0,
+    surfaceY: 0.95,
+    displayWidth: 66,
+    alt: 'Jim the gym cat doing dumbbell lateral raises',
+  },
+  'dumbbell-romanian-deadlift': {
+    id: 'dumbbell-romanian-deadlift',
+    frames: ['/jim/dumbbell-romanian-deadlift.webp'],
+    frameWidth: 160,
+    frameHeight: 152,
+    fps: 0,
+    surfaceY: 0.94,
+    displayWidth: 60,
+    alt: 'Jim the gym cat doing a dumbbell Romanian deadlift',
+  },
+  'dumbbell-row': {
+    id: 'dumbbell-row',
+    frames: ['/jim/dumbbell-row.webp'],
+    frameWidth: 200,
+    frameHeight: 190,
+    fps: 0,
+    surfaceY: 0.95,
+    displayWidth: 66,
+    alt: 'Jim the gym cat doing a dumbbell row',
+  },
+  'dumbbell-shoulder-press': {
+    id: 'dumbbell-shoulder-press',
+    frames: ['/jim/dumbbell-shoulder-press.webp'],
+    frameWidth: 200,
+    frameHeight: 195,
+    fps: 0,
+    surfaceY: 0.95,
+    displayWidth: 64,
+    alt: 'Jim the gym cat doing a dumbbell shoulder press',
+  },
+  'lying-tricep-extension': {
+    id: 'lying-tricep-extension',
+    frames: ['/jim/lying-tricep-extension.webp'],
+    frameWidth: 200,
+    frameHeight: 164,
+    fps: 0,
+    surfaceY: 0.95,
+    displayWidth: 78,
+    alt: 'Jim the gym cat doing a lying tricep extension',
+  },
+  'seated-shoulder-press': {
+    id: 'seated-shoulder-press',
+    frames: ['/jim/seated-shoulder-press.webp'],
+    frameWidth: 200,
+    frameHeight: 175,
+    fps: 0,
+    surfaceY: 0.95,
+    displayWidth: 66,
+    alt: 'Jim the gym cat doing a seated shoulder press',
+  },
   flop: {
     id: 'flop',
     frames: ['/jim/flop-0.webp', '/jim/flop-1.webp'],
@@ -87,21 +230,100 @@ export const JIM_SPRITES: Readonly<Record<JimPose, JimSpriteSpec>> = {
   },
 };
 
+const WORKOUT_JIM_POSES: ReadonlySet<JimPose> = new Set<JimExercisePose>([
+  'squat',
+  'barbell-deadlift',
+  'cable-lat-pulldown',
+  'dumbbell-bench-press',
+  'dumbbell-biceps-curl',
+  'dumbbell-hammer-curl',
+  'dumbbell-incline-bench-press',
+  'dumbbell-lateral-raise',
+  'dumbbell-romanian-deadlift',
+  'dumbbell-row',
+  'dumbbell-shoulder-press',
+  'lying-tricep-extension',
+  'seated-shoulder-press',
+]);
+
+const EXERCISE_ID_TO_JIM_POSE: Readonly<Record<string, JimExercisePose>> = {
+  'builtin:barbell-back-squat': 'squat',
+  'builtin:barbell-deadlift': 'barbell-deadlift',
+  'builtin:cable-lat-pulldown': 'cable-lat-pulldown',
+  'builtin:dumbbell-bench-press': 'dumbbell-bench-press',
+  'builtin:dumbbell-biceps-curl': 'dumbbell-biceps-curl',
+  'builtin:dumbbell-hammer-curl': 'dumbbell-hammer-curl',
+  'builtin:dumbbell-incline-bench-press': 'dumbbell-incline-bench-press',
+  'builtin:dumbbell-lateral-raise': 'dumbbell-lateral-raise',
+  'builtin:dumbbell-row': 'dumbbell-row',
+  'builtin:dumbbell-shoulder-press': 'dumbbell-shoulder-press',
+};
+
+const EXERCISE_NAME_TO_JIM_POSE: Readonly<Record<string, JimExercisePose>> = {
+  'barbell back squat': 'squat',
+  'barbell deadlift': 'barbell-deadlift',
+  'cable lat pulldown': 'cable-lat-pulldown',
+  'dumbbell bench press': 'dumbbell-bench-press',
+  'dumbbell biceps curl': 'dumbbell-biceps-curl',
+  'dumbbell bicep curl': 'dumbbell-biceps-curl',
+  'dumbbell hammer curl': 'dumbbell-hammer-curl',
+  'dumbbell incline bench press': 'dumbbell-incline-bench-press',
+  'dumbbell lateral raise': 'dumbbell-lateral-raise',
+  'dumbbell romanian deadlift': 'dumbbell-romanian-deadlift',
+  'dumbbell rdl': 'dumbbell-romanian-deadlift',
+  'dumbbell row': 'dumbbell-row',
+  'dumbbell shoulder press': 'dumbbell-shoulder-press',
+  'laying tricep extension': 'lying-tricep-extension',
+  'lying tricep extension': 'lying-tricep-extension',
+  'laying triceps extension': 'lying-tricep-extension',
+  'lying triceps extension': 'lying-tricep-extension',
+  'seated shoulder press': 'seated-shoulder-press',
+  'seated dumbbell shoulder press': 'seated-shoulder-press',
+};
+
+export function isWorkoutJimPose(pose: JimPose): pose is JimExercisePose {
+  return WORKOUT_JIM_POSES.has(pose);
+}
+
+/**
+ * Resolves the custom workout sprite for a given Exercise (built-in by stable id,
+ * or custom by normalized name), falling back to the generic workout sprite (`squat`)
+ * for any exercise without a dedicated illustration.
+ */
+export function resolveExerciseJimPose(exercise?: JimExerciseRef | null): JimExercisePose {
+  if (!exercise) return DEFAULT_WORKOUT_JIM_POSE;
+
+  if (exercise.id) {
+    const byId = EXERCISE_ID_TO_JIM_POSE[exercise.id];
+    if (byId) return byId;
+  }
+
+  if (exercise.name) {
+    const normalized = exercise.name.trim().toLowerCase().replace(/\s+/g, ' ');
+    const byName = EXERCISE_NAME_TO_JIM_POSE[normalized];
+    if (byName) return byName;
+  }
+
+  return DEFAULT_WORKOUT_JIM_POSE;
+}
+
 export interface RestTimerJimState {
   readonly running: boolean;
   readonly hasElapsed: boolean;
   readonly milestone: RestTimerMilestone;
   readonly celebratingSet: boolean;
+  readonly celebratingExercise?: JimExerciseRef | null;
 }
 
 /**
  * Resolves which pose Jim takes while perched on the sticky RestTimer bar.
  *
- * A recently logged Set briefly pops Jim into `squat`; otherwise Jim reflects
+ * A recently logged Set briefly pops Jim into that exercise's workout sprite
+ * (falling back to the generic `squat` workout sprite); otherwise Jim reflects
  * the rest timer's state (`sit` idle → `flop` resting → `doze` at 3m+/5m+).
  */
 export function resolveRestTimerJimPose(state: RestTimerJimState): JimPose {
-  if (state.celebratingSet) return 'squat';
+  if (state.celebratingSet) return resolveExerciseJimPose(state.celebratingExercise);
   if (state.milestone === '3m' || state.milestone === '5m') return 'doze';
   if (state.running || state.hasElapsed) return 'flop';
   return 'sit';

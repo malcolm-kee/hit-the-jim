@@ -5,7 +5,7 @@ import { JimPerch } from '#/components/jim-perch.tsx';
 import { Button } from '#/components/ui/button.tsx';
 import { Switch } from '#/components/ui/switch.tsx';
 import { now } from '#/domain/clock.ts';
-import { resolveRestTimerJimPose } from '#/domain/jim-sprites.ts';
+import { resolveRestTimerJimPose, type JimExerciseRef } from '#/domain/jim-sprites.ts';
 import {
   formatRestDuration,
   getRestTimerElapsedMs,
@@ -36,6 +36,8 @@ export interface SetLoggedEvent {
   readonly setNumber: number;
   /** Monotonic token distinguishing consecutive logged Sets. */
   readonly nonce: number;
+  /** Exercise for which the Set was logged (selects Jim's celebration workout pose). */
+  readonly exercise?: JimExerciseRef | null;
 }
 
 /**
@@ -68,7 +70,13 @@ export function RestTimer({
   const milestone = getRestTimerMilestone(elapsedMs);
   const wakeLockSupported = isWakeLockSupported();
   const celebratingSet = setLoggedEvent !== null && celebratingNonce === setLoggedEvent.nonce;
-  const jimPose = resolveRestTimerJimPose({ running, hasElapsed, milestone, celebratingSet });
+  const jimPose = resolveRestTimerJimPose({
+    running,
+    hasElapsed,
+    milestone,
+    celebratingSet,
+    celebratingExercise: setLoggedEvent?.exercise,
+  });
 
   // Track the last seen milestone so we chime exactly once when crossing 3m or 5m,
   // never on initial page reload and never retroactively when unmuting.
@@ -191,7 +199,7 @@ export function RestTimer({
     <aside aria-label="Rest timer" className="pointer-events-none fixed inset-x-0 bottom-0 z-30">
       <div
         ref={containerRef}
-        className="mx-auto max-w-md px-4 pt-12 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="mx-auto max-w-md px-4 pt-14 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         style={{
           background:
             'linear-gradient(180deg, transparent 0%, color-mix(in oklab, var(--background) 88%, transparent) 46%, var(--background) 100%)',

@@ -1,9 +1,18 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
-import { JIM_SPRITES, resolveRestTimerJimPose } from '#/domain/jim-sprites.ts';
+import {
+  DEFAULT_WORKOUT_JIM_POSE,
+  isWorkoutJimPose,
+  JIM_SPRITES,
+  resolveExerciseJimPose,
+  resolveRestTimerJimPose,
+} from '#/domain/jim-sprites.ts';
 
 describe('JIM_SPRITES manifest', () => {
-  it('defines valid dimensions, normalized surfaceY, and frame rates for every pose', () => {
+  it('defines valid dimensions, normalized surfaceY, existing files, and frame rates for every pose', () => {
     for (const [key, spec] of Object.entries(JIM_SPRITES)) {
       expect(spec.id).toBe(key);
       expect(spec.frameWidth).toBeGreaterThan(0);
@@ -14,6 +23,7 @@ describe('JIM_SPRITES manifest', () => {
       expect(spec.frames.length).toBeGreaterThanOrEqual(1);
       for (const frame of spec.frames) {
         expect(frame).toMatch(/^\/jim\/.+\.webp$/);
+        expect(existsSync(resolve(process.cwd(), 'public', frame.slice(1)))).toBe(true);
       }
       if (spec.frames.length > 1) {
         expect(spec.fps).toBeGreaterThan(0);
@@ -21,6 +31,81 @@ describe('JIM_SPRITES manifest', () => {
         expect(spec.fps).toBe(0);
       }
     }
+  });
+});
+
+describe('resolveExerciseJimPose', () => {
+  it('maps built-in exercises with custom sprites by stable id', () => {
+    expect(resolveExerciseJimPose({ id: 'builtin:barbell-back-squat' })).toBe('squat');
+    expect(resolveExerciseJimPose({ id: 'builtin:barbell-deadlift' })).toBe('barbell-deadlift');
+    expect(resolveExerciseJimPose({ id: 'builtin:cable-lat-pulldown' })).toBe('cable-lat-pulldown');
+    expect(resolveExerciseJimPose({ id: 'builtin:dumbbell-bench-press' })).toBe(
+      'dumbbell-bench-press',
+    );
+    expect(resolveExerciseJimPose({ id: 'builtin:dumbbell-biceps-curl' })).toBe(
+      'dumbbell-biceps-curl',
+    );
+    expect(resolveExerciseJimPose({ id: 'builtin:dumbbell-hammer-curl' })).toBe(
+      'dumbbell-hammer-curl',
+    );
+    expect(resolveExerciseJimPose({ id: 'builtin:dumbbell-incline-bench-press' })).toBe(
+      'dumbbell-incline-bench-press',
+    );
+    expect(resolveExerciseJimPose({ id: 'builtin:dumbbell-lateral-raise' })).toBe(
+      'dumbbell-lateral-raise',
+    );
+    expect(resolveExerciseJimPose({ id: 'builtin:dumbbell-row' })).toBe('dumbbell-row');
+    expect(resolveExerciseJimPose({ id: 'builtin:dumbbell-shoulder-press' })).toBe(
+      'dumbbell-shoulder-press',
+    );
+  });
+
+  it('maps custom exercises by normalized name regardless of generated id', () => {
+    expect(
+      resolveExerciseJimPose({
+        id: '019f583a-d549-7a08-9f0e-b37234c93f61',
+        name: 'Laying Tricep Extension',
+      }),
+    ).toBe('lying-tricep-extension');
+    expect(resolveExerciseJimPose({ id: 'other-id', name: '  lying   tricep extension ' })).toBe(
+      'lying-tricep-extension',
+    );
+    expect(
+      resolveExerciseJimPose({
+        id: '019f5846-07ba-71c5-af87-d836a9a35ad0',
+        name: 'Dumbbell Romanian Deadlift',
+      }),
+    ).toBe('dumbbell-romanian-deadlift');
+    expect(
+      resolveExerciseJimPose({
+        id: '019f6e9f-e703-726f-bb04-a79720114aa6',
+        name: 'Seated Shoulder Press',
+      }),
+    ).toBe('seated-shoulder-press');
+  });
+
+  it('falls back to the generic workout pose for other or missing exercises', () => {
+    expect(resolveExerciseJimPose({ id: 'builtin:cable-fly', name: 'Cable Fly' })).toBe(
+      DEFAULT_WORKOUT_JIM_POSE,
+    );
+    expect(resolveExerciseJimPose({ id: 'custom-uuid', name: 'Kettlebell Swing' })).toBe(
+      DEFAULT_WORKOUT_JIM_POSE,
+    );
+    expect(resolveExerciseJimPose(null)).toBe(DEFAULT_WORKOUT_JIM_POSE);
+    expect(resolveExerciseJimPose(undefined)).toBe(DEFAULT_WORKOUT_JIM_POSE);
+  });
+});
+
+describe('isWorkoutJimPose', () => {
+  it('distinguishes workout poses from resting and home poses', () => {
+    expect(isWorkoutJimPose('squat')).toBe(true);
+    expect(isWorkoutJimPose('dumbbell-biceps-curl')).toBe(true);
+    expect(isWorkoutJimPose('lying-tricep-extension')).toBe(true);
+    expect(isWorkoutJimPose('sit')).toBe(false);
+    expect(isWorkoutJimPose('stretch')).toBe(false);
+    expect(isWorkoutJimPose('stretch-pat')).toBe(false);
+    expect(isWorkoutJimPose('flop')).toBe(false);
+    expect(isWorkoutJimPose('doze')).toBe(false);
   });
 });
 
@@ -76,13 +161,36 @@ describe('resolveRestTimerJimPose', () => {
     ).toBe('doze');
   });
 
-  it('prioritizes squat during a brief set-logged celebration', () => {
+  it('prioritizes the logged exercise pose (or generic squat fallback) during set celebration', () => {
     expect(
       resolveRestTimerJimPose({
         running: true,
         hasElapsed: true,
         milestone: '3m',
         celebratingSet: true,
+      }),
+    ).toBe('squat');
+
+    expect(
+      resolveRestTimerJimPose({
+        running: true,
+        hasElapsed: true,
+        milestone: '3m',
+        celebratingSet: true,
+        celebratingExercise: {
+          id: 'builtin:dumbbell-lateral-raise',
+          name: 'Dumbbell Lateral Raise',
+        },
+      }),
+    ).toBe('dumbbell-lateral-raise');
+
+    expect(
+      resolveRestTimerJimPose({
+        running: true,
+        hasElapsed: true,
+        milestone: 'none',
+        celebratingSet: true,
+        celebratingExercise: { id: 'builtin:machine-leg-press', name: 'Machine Leg Press' },
       }),
     ).toBe('squat');
   });
