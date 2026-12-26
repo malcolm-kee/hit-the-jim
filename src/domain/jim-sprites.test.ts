@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   DEFAULT_WORKOUT_JIM_POSE,
+  findLastUndoneExercise,
   isWorkoutJimPose,
   JIM_SPRITES,
   resolveExerciseJimPose,
@@ -109,8 +110,43 @@ describe('isWorkoutJimPose', () => {
   });
 });
 
+describe('findLastUndoneExercise', () => {
+  it('returns null when there are no blocks or all blocks are done', () => {
+    expect(findLastUndoneExercise([])).toBeNull();
+    expect(
+      findLastUndoneExercise([
+        {
+          done: true,
+          exercise: { id: 'builtin:dumbbell-biceps-curl', name: 'Dumbbell Biceps Curl' },
+        },
+      ]),
+    ).toBeNull();
+  });
+
+  it('returns the last undone block exercise even when later blocks are done', () => {
+    expect(
+      findLastUndoneExercise([
+        {
+          done: false,
+          exercise: { id: 'builtin:dumbbell-biceps-curl', name: 'Dumbbell Biceps Curl' },
+        },
+        { done: false, exercise: { id: 'builtin:dumbbell-row', name: 'Dumbbell Row' } },
+        { done: true, exercise: { id: 'builtin:barbell-back-squat', name: 'Barbell Back Squat' } },
+      ]),
+    ).toEqual({ id: 'builtin:dumbbell-row', name: 'Dumbbell Row' });
+  });
+
+  it('falls back to block.exerciseId when exercise metadata is missing', () => {
+    expect(
+      findLastUndoneExercise([
+        { done: false, exercise: undefined, block: { exerciseId: 'builtin:cable-lat-pulldown' } },
+      ]),
+    ).toEqual({ id: 'builtin:cable-lat-pulldown' });
+  });
+});
+
 describe('resolveRestTimerJimPose', () => {
-  it('sits when the rest timer is idle at 00:00', () => {
+  it('sits when idle with no active exercise, and performs the active exercise when one is undone', () => {
     expect(
       resolveRestTimerJimPose({
         running: false,
@@ -119,15 +155,36 @@ describe('resolveRestTimerJimPose', () => {
         celebratingSet: false,
       }),
     ).toBe('sit');
+
+    expect(
+      resolveRestTimerJimPose({
+        running: false,
+        hasElapsed: false,
+        milestone: 'none',
+        celebratingSet: false,
+        activeExercise: { id: 'builtin:dumbbell-bench-press', name: 'Dumbbell Bench Press' },
+      }),
+    ).toBe('dumbbell-bench-press');
+
+    expect(
+      resolveRestTimerJimPose({
+        running: false,
+        hasElapsed: false,
+        milestone: 'none',
+        celebratingSet: false,
+        activeExercise: { id: 'builtin:cable-fly', name: 'Cable Fly' },
+      }),
+    ).toBe('squat');
   });
 
-  it('flops while resting or paused below the 3m milestone', () => {
+  it('flops while resting or paused below the 3m milestone even with an active exercise', () => {
     expect(
       resolveRestTimerJimPose({
         running: true,
         hasElapsed: true,
         milestone: 'none',
         celebratingSet: false,
+        activeExercise: { id: 'builtin:dumbbell-bench-press', name: 'Dumbbell Bench Press' },
       }),
     ).toBe('flop');
 
@@ -137,6 +194,7 @@ describe('resolveRestTimerJimPose', () => {
         hasElapsed: true,
         milestone: 'none',
         celebratingSet: false,
+        activeExercise: { id: 'builtin:dumbbell-bench-press', name: 'Dumbbell Bench Press' },
       }),
     ).toBe('flop');
   });

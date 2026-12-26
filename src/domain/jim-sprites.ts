@@ -307,24 +307,53 @@ export function resolveExerciseJimPose(exercise?: JimExerciseRef | null): JimExe
   return DEFAULT_WORKOUT_JIM_POSE;
 }
 
+export interface WorkoutBlockJimSource {
+  readonly done: boolean;
+  readonly exercise?: JimExerciseRef | null;
+  readonly block?: { readonly exerciseId: string };
+}
+
+/**
+ * Returns the Exercise from the last Block in the Workout that is not marked done,
+ * or `null` when there are no undone Blocks (fresh session or everything done).
+ */
+export function findLastUndoneExercise(
+  blocks: readonly WorkoutBlockJimSource[],
+): JimExerciseRef | null {
+  for (let i = blocks.length - 1; i >= 0; i--) {
+    const entry = blocks[i];
+    if (entry && !entry.done) {
+      if (entry.exercise) return entry.exercise;
+      if (entry.block?.exerciseId) return { id: entry.block.exerciseId };
+      return {};
+    }
+  }
+  return null;
+}
+
 export interface RestTimerJimState {
   readonly running: boolean;
   readonly hasElapsed: boolean;
   readonly milestone: RestTimerMilestone;
   readonly celebratingSet: boolean;
   readonly celebratingExercise?: JimExerciseRef | null;
+  /** Last undone exercise in the workout — drives Jim's default idle pose when present. */
+  readonly activeExercise?: JimExerciseRef | null;
 }
 
 /**
  * Resolves which pose Jim takes while perched on the sticky RestTimer bar.
  *
- * A recently logged Set briefly pops Jim into that exercise's workout sprite
- * (falling back to the generic `squat` workout sprite); otherwise Jim reflects
- * the rest timer's state (`sit` idle → `flop` resting → `doze` at 3m+/5m+).
+ * A recently logged Set briefly pops Jim into that exercise's workout sprite;
+ * while resting Jim transitions `flop` → `doze` (3m+/5m+); when idle at 00:00,
+ * Jim performs the workout's last undone exercise (or `sit` if none remain).
  */
 export function resolveRestTimerJimPose(state: RestTimerJimState): JimPose {
-  if (state.celebratingSet) return resolveExerciseJimPose(state.celebratingExercise);
+  if (state.celebratingSet) {
+    return resolveExerciseJimPose(state.celebratingExercise ?? state.activeExercise);
+  }
   if (state.milestone === '3m' || state.milestone === '5m') return 'doze';
   if (state.running || state.hasElapsed) return 'flop';
+  if (state.activeExercise) return resolveExerciseJimPose(state.activeExercise);
   return 'sit';
 }

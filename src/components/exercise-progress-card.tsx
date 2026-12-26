@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
 
+import { JimExerciseAvatar } from '#/components/jim-exercise-avatar.tsx';
 import type { ExerciseProgress } from '#/repositories/progress-repository.ts';
 
 import { Sparkline } from './progress-chart.tsx';
@@ -26,10 +27,11 @@ export function ExerciseProgressCard({
       params={{ exerciseId: progress.exerciseId }}
       className={
         embedded
-          ? 'flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-accent/40'
-          : 'pj-card flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-accent/40'
+          ? 'flex items-center gap-2.5 py-2.5 pr-3.5 pl-2.5 transition-colors hover:bg-accent/40'
+          : 'pj-card flex items-center gap-2.5 py-2.5 pr-3.5 pl-2.5 transition-colors hover:bg-accent/40'
       }
     >
+      <JimExerciseAvatar exercise={progress.exercise ?? { id: progress.exerciseId }} />
       <div className="min-w-0 flex-1">
         <h3 className="truncate text-[14px] font-extrabold text-foreground">
           {progress.exercise?.name ?? 'Unknown exercise'}

@@ -13,19 +13,47 @@ import {
 import { JimPerch } from '#/components/jim-perch.tsx';
 import { TrainingActivity } from '#/components/training-activity.tsx';
 import { Button } from '#/components/ui/button.tsx';
-import { JIM_SPRITES } from '#/domain/jim-sprites.ts';
+import {
+  findLastUndoneExercise,
+  JIM_SPRITES,
+  resolveExerciseJimPose,
+} from '#/domain/jim-sprites.ts';
 import { progressRepository } from '#/repositories/progress-repository.ts';
 import { workoutRepository } from '#/repositories/workout-repository.ts';
 
 const STRETCH_PAT_MS = 1400;
 const MAX_ACTIVE_HEARTS = 12;
 
-export const Route = createFileRoute('/')({ component: Home });
+async function loadHomeActiveSession() {
+  if (typeof window === 'undefined') return 'loading' as const;
+  const workout = await workoutRepository.getActiveWorkout();
+  if (!workout) return null;
+  const view = await workoutRepository.getWorkoutView(workout.id);
+  return {
+    workout,
+    activeExercise: view ? findLastUndoneExercise(view.blocks) : null,
+  };
+}
+
+export const Route = createFileRoute('/')({
+  loader: loadHomeActiveSession,
+  // Local IndexedDB reads take ~1ms; avoid reusing a stale pre-workout snapshot on return
+  // so view transitions capture the exact current Jim pose on the first frame.
+  gcTime: 0,
+  component: Home,
+});
 
 function Home() {
   const navigate = useNavigate();
+  const initialActiveSession = Route.useLoaderData();
   // 'loading' sentinel distinguishes "still reading" from "no in-progress workout".
-  const active = useLiveQuery(() => workoutRepository.getActiveWorkout(), [], 'loading' as const);
+  const activeSession = useLiveQuery(loadHomeActiveSession, [], initialActiveSession);
+  const active =
+    activeSession === 'loading' ? 'loading' : activeSession ? activeSession.workout : null;
+  const activeJimPose =
+    activeSession && activeSession !== 'loading' && activeSession.activeExercise
+      ? resolveExerciseJimPose(activeSession.activeExercise)
+      : 'sit';
   const [petting, setPetting] = useState(false);
   const [petCount, setPetCount] = useState(0);
   const [loveHearts, setLoveHearts] = useState<readonly JimLoveHeart[]>([]);
@@ -87,12 +115,20 @@ function Home() {
 
   async function handleStart() {
     const workout = await workoutRepository.startWorkout();
-    await navigate({ to: '/workout/$workoutId', params: { workoutId: workout.id } });
+    await navigate({
+      to: '/workout/$workoutId',
+      params: { workoutId: workout.id },
+      viewTransition: true,
+    });
   }
 
   async function handleResume() {
     if (active && active !== 'loading') {
-      await navigate({ to: '/workout/$workoutId', params: { workoutId: active.id } });
+      await navigate({
+        to: '/workout/$workoutId',
+        params: { workoutId: active.id },
+        viewTransition: true,
+      });
     }
   }
 
@@ -110,8 +146,8 @@ function Home() {
       {active === 'loading' ? (
         <div className="mt-10 h-20 animate-pulse rounded-xl border bg-muted/50" />
       ) : active ? (
-        <section className="relative mt-8">
-          <JimPerch pose="sit" align="right" />
+        <section className="relative mt-11">
+          <JimPerch pose={activeJimPose} align="right" className="[view-transition-name:jim]" />
           <div className="pj-card flex flex-col gap-3 p-4">
             <div>
               <p className="text-xs font-bold tracking-wide text-primary uppercase">
@@ -138,6 +174,7 @@ function Home() {
             onClick={handlePetJim}
             ariaLabel="Pet Jim"
             overlay={<JimLoveHearts hearts={loveHearts} onHeartDone={removeLoveHeart} />}
+            className="[view-transition-name:jim]"
           />
           <Button
             size="lg"

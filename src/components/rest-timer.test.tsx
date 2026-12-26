@@ -264,4 +264,28 @@ describe('RestTimer', () => {
     expect(getPerch().dataset.jimPose).toBe('dumbbell-biceps-curl');
     expect(screen.getByText('SET 4!')).toBeTruthy();
   });
+
+  it('defaults to the last undone exercise when idle and falls back to sit when all are done', () => {
+    const { container, rerender } = render(
+      <RestTimer
+        workoutId="workout-2"
+        activeExercise={{ id: 'builtin:dumbbell-row', name: 'Dumbbell Row' }}
+      />,
+    );
+
+    const getPerch = () => container.querySelector('[data-jim-pose]') as HTMLElement;
+
+    expect(getPerch().dataset.jimPose).toBe('dumbbell-row');
+
+    // Starting rest switches Jim to flop; resetting returns to the active exercise pose
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(getPerch().dataset.jimPose).toBe('flop');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset rest timer' }));
+    expect(getPerch().dataset.jimPose).toBe('dumbbell-row');
+
+    // Marking all exercises done returns idle Jim to sit
+    rerender(<RestTimer workoutId="workout-2" activeExercise={null} />);
+    expect(getPerch().dataset.jimPose).toBe('sit');
+  });
 });

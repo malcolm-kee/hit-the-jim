@@ -47,6 +47,7 @@ import {
   SelectValue,
 } from '#/components/ui/select.tsx';
 import { Textarea } from '#/components/ui/textarea.tsx';
+import { findLastUndoneExercise } from '#/domain/jim-sprites.ts';
 import { clearRestTimerState } from '#/domain/rest-timer.ts';
 import { formatSetSummary } from '#/domain/set-summary.ts';
 import {
@@ -70,10 +71,20 @@ import {
 import { workoutRepository } from '#/repositories/workout-repository.ts';
 import type { BlockView } from '#/repositories/workout-repository.ts';
 
-export const Route = createFileRoute('/workout/$workoutId')({ component: WorkoutScreen });
+export const Route = createFileRoute('/workout/$workoutId')({
+  loader: async ({ params }) => {
+    if (typeof window === 'undefined') return 'loading' as const;
+    return workoutRepository.getWorkoutView(params.workoutId);
+  },
+  // Local IndexedDB reads take ~1ms; resolve fresh workout data before committing so
+  // RestTimer + Jim are already mounted for view transitions without a loading flash.
+  gcTime: 0,
+  component: WorkoutScreen,
+});
 
 function WorkoutScreen() {
   const { workoutId } = Route.useParams();
+  const initialView = Route.useLoaderData();
   const navigate = useNavigate();
   // Edit mode walls editing behind an intentional tap; the read-only history view
   // is the default for finished and in-progress workouts alike.
@@ -83,7 +94,7 @@ function WorkoutScreen() {
   const view = useLiveQuery(
     () => workoutRepository.getWorkoutView(workoutId),
     [workoutId],
-    'loading' as const,
+    initialView,
   );
   const [lastSelectedAt, setLastSelectedAt] = useState<Map<string, number>>(() => new Map());
   useEffect(() => {
@@ -116,6 +127,7 @@ function WorkoutScreen() {
   const finished = workout.finishedAt !== null;
   // The append/add affordances: always for an in-progress session, and in edit mode.
   const showAppend = !finished || editing;
+  const activeExercise = findLastUndoneExercise(blocks);
 
   function handleSetLogged(setNumber: number, exercise?: Exercise) {
     setSetLoggedEvent((prev) => ({ setNumber, nonce: (prev?.nonce ?? 0) + 1, exercise }));
@@ -124,13 +136,13 @@ function WorkoutScreen() {
   async function handleFinish() {
     await workoutRepository.finishWorkout(workoutId);
     clearRestTimerState(workoutId);
-    await navigate({ to: '/' });
+    await navigate({ to: '/', viewTransition: true });
   }
 
   async function handleDelete() {
     await workoutRepository.deleteWorkout(workoutId);
     clearRestTimerState(workoutId);
-    await navigate({ to: '/' });
+    await navigate({ to: '/', viewTransition: true });
   }
 
   return (
@@ -140,6 +152,7 @@ function WorkoutScreen() {
       <header className="flex items-center justify-between gap-3">
         <Link
           to="/"
+          viewTransition
           aria-label="Back to home"
           className="inline-flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-accent"
         >
@@ -251,7 +264,12 @@ function WorkoutScreen() {
         </AlertDialog>
       )}
       {!finished && (
-        <RestTimer key={workoutId} workoutId={workoutId} setLoggedEvent={setLoggedEvent} />
+        <RestTimer
+          key={workoutId}
+          workoutId={workoutId}
+          setLoggedEvent={setLoggedEvent}
+          activeExercise={activeExercise}
+        />
       )}
     </main>
   );

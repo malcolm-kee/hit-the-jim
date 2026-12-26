@@ -51,9 +51,11 @@ export interface SetLoggedEvent {
 export function RestTimer({
   workoutId,
   setLoggedEvent = null,
+  activeExercise = null,
 }: {
   workoutId: string;
   setLoggedEvent?: SetLoggedEvent | null;
+  activeExercise?: JimExerciseRef | null;
 }) {
   const [state, setState] = useState<RestTimerState>(() => loadRestTimerState(workoutId));
   const [nowMs, setNowMs] = useState<number>(() => now());
@@ -76,6 +78,7 @@ export function RestTimer({
     milestone,
     celebratingSet,
     celebratingExercise: setLoggedEvent?.exercise,
+    activeExercise,
   });
 
   // Track the last seen milestone so we chime exactly once when crossing 3m or 5m,
@@ -249,6 +252,7 @@ export function RestTimer({
               align="left"
               badge={celebratingSet && setLoggedEvent ? `SET ${setLoggedEvent.setNumber}!` : null}
               showZzz={jimPose === 'doze' && running}
+              className="[view-transition-name:jim]"
             />
           )}
 
