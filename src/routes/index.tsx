@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { DataBackupControls } from '#/components/data-backup-controls.tsx';
 import { ExerciseProgressCard } from '#/components/exercise-progress-card.tsx';
 import {
   createJimLoveHeart,
@@ -151,6 +152,8 @@ function Home() {
       <TrainingActivity />
 
       <PopularExercises />
+
+      <DataBackupControls />
     </main>
   );
 }
