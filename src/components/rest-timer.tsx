@@ -52,10 +52,12 @@ export function RestTimer({
   workoutId,
   setLoggedEvent = null,
   activeExercise = null,
+  hideJim,
 }: {
   workoutId: string;
   setLoggedEvent?: SetLoggedEvent | null;
   activeExercise?: JimExerciseRef | null;
+  hideJim?: boolean;
 }) {
   const [state, setState] = useState<RestTimerState>(() => loadRestTimerState(workoutId));
   const [nowMs, setNowMs] = useState<number>(() => now());
@@ -245,7 +247,7 @@ export function RestTimer({
         )}
 
         <div className="pointer-events-auto relative">
-          {!optionsOpen && (
+          {!hideJim && !optionsOpen && (
             <JimPerch
               pose={jimPose}
               animate={celebratingSet || running}

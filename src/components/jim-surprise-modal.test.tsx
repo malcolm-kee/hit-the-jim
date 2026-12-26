@@ -56,6 +56,7 @@ describe('JimSurpriseModal', () => {
       const dialog = screen.getByRole('dialog');
       expect(screen.getByText(surprise.title)).toBeTruthy();
       expect(screen.getByText(surprise.message)).toBeTruthy();
+      expect(dialog.querySelector('.\\[view-transition-name\\:jim\\]')).toBeTruthy();
 
       const button = screen.getByRole('button', { name: surprise.buttonLabel });
       fireEvent.click(button);

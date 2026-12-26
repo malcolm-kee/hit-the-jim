@@ -209,7 +209,7 @@ export function JimSurpriseModal({ surprise, onAccept, onClose }: JimSurpriseMod
           >
             <div
               style={{ width: `${spec.displayWidth}px` }}
-              className={cn('relative max-w-full', spriteReactionClass)}
+              className={cn('relative max-w-full [view-transition-name:jim]', spriteReactionClass)}
             >
               {spec.frames.map((src, index) => {
                 const visible = !showSwapFrame && index === activeFrame;

@@ -147,7 +147,8 @@ function WorkoutScreen() {
   }
 
   async function handleCloseSurprise() {
-    setCompletionSurprise(null);
+    // Keep the modal mounted until the route swap commits inside startViewTransition
+    // so Jim's [view-transition-name:jim] element is captured in the outgoing snapshot.
     await navigate({ to: '/', viewTransition: true });
   }
 
@@ -282,6 +283,7 @@ function WorkoutScreen() {
           workoutId={workoutId}
           setLoggedEvent={setLoggedEvent}
           activeExercise={activeExercise}
+          hideJim={!!completionSurprise}
         />
       )}
       <JimSurpriseModal
