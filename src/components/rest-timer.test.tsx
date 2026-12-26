@@ -207,4 +207,47 @@ describe('RestTimer', () => {
     });
     expect(release).toHaveBeenCalledTimes(2);
   });
+
+  it('perches Jim on the rest timer, animates resting frames, and celebrates logged sets', () => {
+    const { container, rerender } = render(<RestTimer workoutId="workout-1" />);
+
+    const getPerch = () => container.querySelector('[data-jim-pose]') as HTMLElement;
+
+    // Idle -> sit
+    expect(getPerch().dataset.jimPose).toBe('sit');
+    expect(getPerch().dataset.jimFrame).toBe('0');
+
+    // Start resting -> flop with 2-frame stepped animation
+    fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+    expect(getPerch().dataset.jimPose).toBe('flop');
+    expect(getPerch().dataset.jimFrame).toBe('0');
+
+    act(() => {
+      vi.advanceTimersByTime(650);
+    });
+    expect(getPerch().dataset.jimFrame).toBe('1');
+
+    // Pausing stops frame stepping and settles cleanly on frame 0
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    expect(getPerch().dataset.jimPose).toBe('flop');
+    expect(getPerch().dataset.jimFrame).toBe('0');
+
+    // Resuming past 3m switches Jim to doze
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    act(() => {
+      vi.advanceTimersByTime(185_000);
+    });
+    expect(getPerch().dataset.jimPose).toBe('doze');
+
+    // Logging a set briefly switches Jim to squat with a SET badge, then returns to doze
+    rerender(<RestTimer workoutId="workout-1" setLoggedEvent={{ setNumber: 3, nonce: 1 }} />);
+    expect(getPerch().dataset.jimPose).toBe('squat');
+    expect(screen.getByText('SET 3!')).toBeTruthy();
+
+    act(() => {
+      vi.advanceTimersByTime(2_500);
+    });
+    expect(getPerch().dataset.jimPose).toBe('doze');
+    expect(screen.queryByText('SET 3!')).toBeNull();
+  });
 });

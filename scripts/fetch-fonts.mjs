@@ -1,11 +1,11 @@
-// One-off: vendor the Google Fonts (Fraunces + Manrope) used in styles.css so the
+// One-off: vendor the Google Fonts (Fraunces + Manrope + Press Start 2P) used in styles.css so the
 // app renders its brand type with zero network. Keeps only latin + latin-ext subsets.
 // Run with: node scripts/fetch-fonts.mjs   (then the script + its output are committed)
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const CSS_URL =
-  'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap';
+  'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Manrope:wght@400;500;600;700;800&family=Press+Start+2P&display=swap';
 const UA =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
 const KEEP = new Set(['latin', 'latin-ext']);
@@ -26,7 +26,8 @@ for (const raw of blocks) {
   const weight = /font-weight:\s*(\d+)/.exec(block)?.[1];
   const url = /url\((https:[^)]+\.woff2)\)/.exec(block)?.[1];
   if (!family || !weight || !url) continue;
-  const local = `${family.toLowerCase()}-${weight}-${subset}.woff2`;
+  const slug = family.toLowerCase().replaceAll(/\s+/g, '-');
+  const local = `${slug}-${weight}-${subset}.woff2`;
   files.set(local, url);
   kept.push(block.replace(/url\(https:[^)]+\.woff2\)/, `url('/fonts/${local}')`).trim());
 }

@@ -24,37 +24,37 @@ function WorkoutHistoryScreen() {
           <ArrowLeft className="size-5" />
         </Link>
         <div>
-          <h1 className="text-xl font-bold tracking-tight">Workout history</h1>
-          <p className="text-sm text-muted-foreground">All finished Workouts.</p>
+          <h1 className="font-pixel text-sm leading-snug text-foreground">Workout history</h1>
+          <p className="mt-0.5 text-xs font-medium text-muted-foreground">All finished Workouts.</p>
         </div>
       </header>
 
       {summaries === 'loading' ? (
         <div className="flex flex-col gap-2" aria-label="Loading workout history">
-          <div className="h-20 animate-pulse rounded-lg border bg-muted/30" />
-          <div className="h-20 animate-pulse rounded-lg border bg-muted/30" />
+          <div className="h-20 animate-pulse rounded-xl border bg-muted/50" />
+          <div className="h-20 animate-pulse rounded-xl border bg-muted/50" />
         </div>
       ) : summaries.length === 0 ? (
-        <section className="rounded-lg border bg-card/70 p-5">
-          <h2 className="font-semibold">No finished Workouts yet</h2>
+        <section className="pj-card p-5">
+          <h2 className="font-extrabold">No finished Workouts yet</h2>
           <p className="mt-1 text-sm text-muted-foreground">Finished Workouts will appear here.</p>
         </section>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="pj-card divide-y divide-border/70 overflow-hidden">
           {summaries.map(({ workout, blockCount, setCount }) => (
             <li key={workout.id}>
               <Link
                 to="/workout/$workoutId"
                 params={{ workoutId: workout.id }}
-                className="flex items-center justify-between gap-3 rounded-lg border bg-card/70 p-4 transition-colors hover:bg-accent"
+                className="flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-accent/40"
               >
                 <div>
-                  <p className="font-semibold">{workout.date}</p>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="font-extrabold tabular-nums">{workout.date}</p>
+                  <p className="text-xs font-semibold text-muted-foreground">
                     {plural(blockCount, 'exercise')} · {plural(setCount, 'set')}
                   </p>
                 </div>
-                <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+                <ChevronRight className="size-4 shrink-0 text-foreground" />
               </Link>
             </li>
           ))}

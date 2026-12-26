@@ -1,9 +1,11 @@
 import { Pause, Play, RotateCcw, SlidersHorizontal, Sun, Timer, Volume2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { JimPerch } from '#/components/jim-perch.tsx';
 import { Button } from '#/components/ui/button.tsx';
 import { Switch } from '#/components/ui/switch.tsx';
 import { now } from '#/domain/clock.ts';
+import { resolveRestTimerJimPose } from '#/domain/jim-sprites.ts';
 import {
   formatRestDuration,
   getRestTimerElapsedMs,
@@ -27,19 +29,35 @@ import { isWakeLockSupported, useWakeLock } from '#/lib/use-wake-lock.ts';
 import { cn } from '#/lib/utils.ts';
 
 const TICK_INTERVAL_MS = 250;
+const SET_CELEBRATION_MS = 2400;
+
+export interface SetLoggedEvent {
+  /** 1-based set number inside the Block where the Set was logged. */
+  readonly setNumber: number;
+  /** Monotonic token distinguishing consecutive logged Sets. */
+  readonly nonce: number;
+}
 
 /**
  * Sticky bottom count-up rest timer for an in-progress Workout.
  *
  * Keeps a compact single-row footprint with Start / Pause / Resume / Reset,
- * highlights 3m and 5m milestones visually, and tucks optional chime & screen
- * wake lock settings into a lightweight popover above the bar.
+ * highlights 3m and 5m milestones visually, tucks optional chime & screen
+ * wake lock settings into a lightweight popover above the bar, and hosts Jim
+ * perched along the bar's top border.
  */
-export function RestTimer({ workoutId }: { workoutId: string }) {
+export function RestTimer({
+  workoutId,
+  setLoggedEvent = null,
+}: {
+  workoutId: string;
+  setLoggedEvent?: SetLoggedEvent | null;
+}) {
   const [state, setState] = useState<RestTimerState>(() => loadRestTimerState(workoutId));
   const [nowMs, setNowMs] = useState<number>(() => now());
   const [prefs, setPrefs] = useState<RestTimerPreferences>(() => loadRestTimerPreferences());
   const [optionsOpen, setOptionsOpen] = useState(false);
+  const [celebratingNonce, setCelebratingNonce] = useState<number | null>(null);
 
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -49,12 +67,23 @@ export function RestTimer({ workoutId }: { workoutId: string }) {
   const formatted = formatRestDuration(elapsedMs);
   const milestone = getRestTimerMilestone(elapsedMs);
   const wakeLockSupported = isWakeLockSupported();
+  const celebratingSet = setLoggedEvent !== null && celebratingNonce === setLoggedEvent.nonce;
+  const jimPose = resolveRestTimerJimPose({ running, hasElapsed, milestone, celebratingSet });
 
   // Track the last seen milestone so we chime exactly once when crossing 3m or 5m,
   // never on initial page reload and never retroactively when unmuting.
   const prevMilestoneRef = useRef<RestTimerMilestone>(milestone);
 
   useWakeLock(running && prefs.wakeLockEnabled);
+
+  useEffect(() => {
+    if (!setLoggedEvent) return;
+    setCelebratingNonce(setLoggedEvent.nonce);
+    const id = window.setTimeout(() => {
+      setCelebratingNonce((current) => (current === setLoggedEvent.nonce ? null : current));
+    }, SET_CELEBRATION_MS);
+    return () => window.clearTimeout(id);
+  }, [setLoggedEvent]);
 
   useEffect(() => {
     if (milestone === prevMilestoneRef.current) return;
@@ -162,13 +191,17 @@ export function RestTimer({ workoutId }: { workoutId: string }) {
     <aside aria-label="Rest timer" className="pointer-events-none fixed inset-x-0 bottom-0 z-30">
       <div
         ref={containerRef}
-        className="mx-auto max-w-md px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="mx-auto max-w-md px-4 pt-12 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        style={{
+          background:
+            'linear-gradient(180deg, transparent 0%, color-mix(in oklab, var(--background) 88%, transparent) 46%, var(--background) 100%)',
+        }}
       >
         {optionsOpen && (
           <div
             role="region"
             aria-label="Rest timer options"
-            className="pointer-events-auto mb-2 flex flex-col gap-2.5 rounded-xl border bg-background/95 px-4 py-3 shadow-lg backdrop-blur-md"
+            className="pj-card pointer-events-auto relative z-30 mb-3 flex flex-col gap-2.5 px-4 py-3"
           >
             <label className="flex items-center justify-between gap-3 text-sm">
               <span className="flex items-center gap-2 font-medium">
@@ -200,124 +233,147 @@ export function RestTimer({ workoutId }: { workoutId: string }) {
           </div>
         )}
 
-        <div
-          data-milestone={milestone}
-          className={cn(
-            'pointer-events-auto flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 shadow-lg backdrop-blur-md transition-colors',
-            milestone === '5m'
-              ? 'border-rose-500/70 bg-rose-50/95 dark:border-rose-400/60 dark:bg-rose-950/90'
-              : milestone === '3m'
-                ? 'border-amber-500/60 bg-amber-50/95 dark:border-amber-400/50 dark:bg-amber-950/90'
-                : running
-                  ? 'border-primary/30 bg-background/95'
-                  : 'border-border bg-background/95',
+        <div className="pointer-events-auto relative">
+          {!optionsOpen && (
+            <JimPerch
+              pose={jimPose}
+              animate={celebratingSet || running}
+              align="left"
+              badge={celebratingSet && setLoggedEvent ? `SET ${setLoggedEvent.setNumber}!` : null}
+              showZzz={jimPose === 'doze' && running}
+            />
           )}
-        >
-          <div className="flex min-w-0 items-center gap-2.5">
-            <div
-              className={cn(
-                'flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors',
-                milestone === '5m'
-                  ? running
-                    ? 'bg-rose-600 text-white'
-                    : 'bg-rose-500/20 text-rose-800 dark:text-rose-200'
-                  : milestone === '3m'
+
+          <div
+            data-milestone={milestone}
+            className={cn(
+              'flex items-center justify-between gap-2 rounded-2xl border-[2.5px] border-[var(--pj-ink)] px-3.5 py-2.5 shadow-[0_3.5px_0_var(--pj-ink)] transition-colors',
+              milestone === '5m'
+                ? 'bg-rose-100 dark:bg-rose-950/95'
+                : milestone === '3m'
+                  ? 'bg-amber-100 dark:bg-amber-950/95'
+                  : 'bg-card',
+            )}
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div
+                className={cn(
+                  'flex size-9 shrink-0 items-center justify-center rounded-lg border-2 border-[var(--pj-ink)] transition-colors',
+                  milestone === '5m'
                     ? running
-                      ? 'bg-amber-500 text-white'
-                      : 'bg-amber-500/20 text-amber-800 dark:text-amber-200'
-                    : running
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-muted text-muted-foreground',
-              )}
-            >
-              <Timer className="size-4.5" aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                {running && (
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'size-1.5 animate-pulse rounded-full',
-                      milestone === '5m'
-                        ? 'bg-rose-600 dark:bg-rose-400'
-                        : milestone === '3m'
-                          ? 'bg-amber-500 dark:bg-amber-400'
-                          : 'bg-emerald-600 dark:bg-emerald-400',
-                    )}
-                  />
+                      ? 'bg-rose-600 text-white'
+                      : 'bg-rose-200/80 text-rose-900 dark:bg-rose-900 dark:text-rose-100'
+                    : milestone === '3m'
+                      ? running
+                        ? 'bg-amber-500 text-white'
+                        : 'bg-amber-200/80 text-amber-900 dark:bg-amber-900 dark:text-amber-100'
+                      : running
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-background text-foreground',
                 )}
-                <span className="text-xs font-medium text-muted-foreground">
-                  {running ? 'Resting' : hasElapsed ? 'Paused' : 'Rest'}
-                </span>
-                {milestone !== 'none' && (
+              >
+                <Timer className="size-4.5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  {running && (
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'size-1.5 animate-pulse rounded-[2px]',
+                        milestone === '5m'
+                          ? 'bg-rose-600 dark:bg-rose-400'
+                          : milestone === '3m'
+                            ? 'bg-amber-600 dark:bg-amber-400'
+                            : 'bg-emerald-600 dark:bg-emerald-400',
+                      )}
+                    />
+                  )}
                   <span
                     className={cn(
-                      'rounded-full px-1.5 py-0.5 text-[10px] leading-none font-semibold',
+                      'text-xs font-bold',
                       milestone === '5m'
-                        ? 'bg-rose-500/15 text-rose-800 dark:text-rose-200'
-                        : 'bg-amber-500/15 text-amber-800 dark:text-amber-200',
+                        ? 'text-rose-900 dark:text-rose-200'
+                        : milestone === '3m'
+                          ? 'text-amber-900 dark:text-amber-200'
+                          : 'text-muted-foreground',
                     )}
                   >
-                    {milestone === '5m' ? '5m+' : '3m+'}
+                    {running ? 'Resting' : hasElapsed ? 'Paused' : 'Rest'}
                   </span>
-                )}
+                  {milestone !== 'none' && (
+                    <span
+                      className={cn(
+                        'rounded-full border px-1.5 py-0.5 text-[10px] leading-none font-extrabold',
+                        milestone === '5m'
+                          ? 'border-rose-700 bg-rose-200 text-rose-900 dark:border-rose-400 dark:bg-rose-900 dark:text-rose-100'
+                          : 'border-amber-700 bg-amber-200 text-amber-950 dark:border-amber-400 dark:bg-amber-900 dark:text-amber-100',
+                      )}
+                    >
+                      {milestone === '5m' ? '5m+' : '3m+'}
+                    </span>
+                  )}
+                </div>
+                <output
+                  role="timer"
+                  aria-label="Rest duration"
+                  aria-live="off"
+                  className={cn(
+                    'block text-2xl leading-tight font-extrabold tracking-tight tabular-nums',
+                    milestone === '5m'
+                      ? 'text-rose-950 dark:text-rose-100'
+                      : milestone === '3m'
+                        ? 'text-amber-950 dark:text-amber-100'
+                        : 'text-foreground',
+                  )}
+                >
+                  {formatted}
+                </output>
               </div>
-              <output
-                role="timer"
-                aria-label="Rest duration"
-                aria-live="off"
-                className={cn(
-                  'block text-xl leading-tight font-semibold tracking-tight tabular-nums',
-                  milestone === '5m'
-                    ? 'text-rose-950 dark:text-rose-100'
-                    : milestone === '3m'
-                      ? 'text-amber-950 dark:text-amber-100'
-                      : undefined,
-                )}
-              >
-                {formatted}
-              </output>
             </div>
-          </div>
 
-          <div className="flex shrink-0 items-center gap-1">
-            <Button
-              type="button"
-              size="icon-sm"
-              variant={optionsOpen ? 'secondary' : 'ghost'}
-              aria-label="Rest timer options"
-              aria-expanded={optionsOpen}
-              onClick={() => setOptionsOpen((open) => !open)}
-            >
-              <SlidersHorizontal className="size-4" />
-            </Button>
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              aria-label="Reset rest timer"
-              disabled={!hasElapsed}
-              onClick={handleReset}
-            >
-              <RotateCcw className="size-4" />
-            </Button>
-            {running ? (
+            <div className="flex shrink-0 items-center gap-1">
               <Button
                 type="button"
-                variant="secondary"
-                className="min-w-[5.5rem]"
-                onClick={handlePause}
+                size="icon-sm"
+                variant={optionsOpen ? 'secondary' : 'ghost'}
+                aria-label="Rest timer options"
+                aria-expanded={optionsOpen}
+                onClick={() => setOptionsOpen((open) => !open)}
               >
-                <Pause className="size-4" />
-                Pause
+                <SlidersHorizontal className="size-4" />
               </Button>
-            ) : (
-              <Button type="button" className="min-w-[5.5rem]" onClick={handleStart}>
-                <Play className="size-4" />
-                {hasElapsed ? 'Resume' : 'Start'}
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                aria-label="Reset rest timer"
+                disabled={!hasElapsed}
+                onClick={handleReset}
+              >
+                <RotateCcw className="size-4" />
               </Button>
-            )}
+              {running ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="pj-btn-tactile min-w-[5.5rem] bg-background font-extrabold"
+                  onClick={handlePause}
+                >
+                  <Pause className="size-4" />
+                  Pause
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  className="pj-btn-tactile min-w-[5.5rem] font-extrabold"
+                  onClick={handleStart}
+                >
+                  <Play className="size-4" />
+                  {hasElapsed ? 'Resume' : 'Start'}
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       </div>

@@ -11,9 +11,9 @@ const GLOB_DIR = 'dist/client';
 const { count, size, warnings, filePaths } = await generateSW({
   globDirectory: GLOB_DIR,
   // Precache the whole app shell: code, styles, the prerendered HTML shell,
-  // self-hosted fonts, icons and the manifest. (The app is local-first — all
+  // self-hosted fonts, sprites, icons and the manifest. (The app is local-first — all
   // workout data lives in IndexedDB — so there is nothing else to runtime-cache.)
-  globPatterns: ['**/*.{js,css,html,woff2,png,svg,ico,webmanifest}'],
+  globPatterns: ['**/*.{js,css,html,woff2,png,webp,svg,ico,webmanifest}'],
   swDest: resolve(GLOB_DIR, 'sw.js'),
   // Offline deep-links: serve the prerendered SPA shell for any navigation, then
   // the client router renders the route from IndexedDB.

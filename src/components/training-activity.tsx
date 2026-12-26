@@ -5,6 +5,8 @@ import type { TrainingActivityWeek } from '#/domain/training-activity.ts';
 import { formatWorkoutCount } from '#/domain/training-activity.ts';
 import { workoutRepository } from '#/repositories/workout-repository.ts';
 
+const MAX_VISIBLE_SEGMENTS = 7;
+
 const shortDateFormatter = new Intl.DateTimeFormat(undefined, {
   month: 'short',
   day: 'numeric',
@@ -27,58 +29,66 @@ export function TrainingActivity() {
 
   if (activity === 'loading') {
     return (
-      <section aria-labelledby="training-activity-title" className="flex flex-col gap-3">
-        <h2 id="training-activity-title" className="text-sm font-medium text-muted-foreground">
+      <section aria-labelledby="training-activity-title" className="flex flex-col gap-2.5">
+        <h2 id="training-activity-title" className="font-pixel text-xs text-foreground">
           Training activity
         </h2>
-        <div className="h-44 animate-pulse rounded-lg border bg-muted/30" />
+        <div className="h-44 animate-pulse rounded-xl border bg-muted/50" />
       </section>
     );
   }
 
-  const maxCount = Math.max(...activity.weeks.map((week) => week.workoutCount), 1);
   const hasActivity = activity.weeks.some((week) => week.workoutCount > 0);
 
   return (
-    <section aria-labelledby="training-activity-title" className="flex flex-col gap-3">
-      <h2 id="training-activity-title" className="text-sm font-medium text-muted-foreground">
-        Training activity
-      </h2>
+    <section aria-labelledby="training-activity-title" className="flex flex-col gap-2.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="training-activity-title" className="font-pixel text-xs text-foreground">
+          Training activity
+        </h2>
+        <Link
+          to="/history"
+          className="text-xs font-bold text-primary underline-offset-4 hover:underline"
+        >
+          History →
+        </Link>
+      </div>
 
       <Link
         to="/history"
         aria-label="View workout history"
-        className="block rounded-lg border bg-card/70 p-4 shadow-xs transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="pj-card block p-3.5 transition-colors hover:bg-accent/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-          <p className="font-semibold">{formatWorkoutCount(activity.currentWeekCount)} this week</p>
-          <p className="shrink-0 text-sm text-muted-foreground">
+          <p className="text-sm font-extrabold text-foreground tabular-nums">
+            {formatWorkoutCount(activity.currentWeekCount)} this week
+          </p>
+          <p className="shrink-0 text-xs font-semibold text-muted-foreground tabular-nums">
             {activity.lastFourWeeksCount} in the last 4 weeks
           </p>
         </div>
 
         <div
-          className="mt-5 grid grid-cols-8 gap-1.5"
+          className="mt-4 grid min-h-[104px] grid-cols-8 items-end gap-1"
           aria-label="Finished workouts over the last 8 calendar weeks"
         >
           {activity.weeks.map((week) => (
-            <ActivityBar key={week.weekStart} week={week} maxCount={maxCount} />
+            <ActivityBar key={week.weekStart} week={week} />
           ))}
         </div>
 
         {!hasActivity && (
-          <p className="mt-3 text-sm text-muted-foreground">
+          <p className="mt-3 text-xs text-muted-foreground">
             No finished workouts in the last 8 weeks.
           </p>
         )}
-        <p className="mt-3 text-right text-xs font-medium text-primary">View workout history →</p>
       </Link>
     </section>
   );
 }
 
-function ActivityBar({ week, maxCount }: { week: TrainingActivityWeek; maxCount: number }) {
-  const barHeight = week.workoutCount === 0 ? 2 : Math.max(12, (week.workoutCount / maxCount) * 68);
+function ActivityBar({ week }: { week: TrainingActivityWeek }) {
+  const segmentCount = Math.min(week.workoutCount, MAX_VISIBLE_SEGMENTS);
   const startDate = calendarDate(week.weekStart);
   const endDate = calendarDate(week.weekEnd);
   const accessibleLabel = `Week of ${accessibleDateFormatter.format(startDate)} to ${accessibleDateFormatter.format(endDate)}: ${formatWorkoutCount(week.workoutCount)}`;
@@ -87,31 +97,41 @@ function ActivityBar({ week, maxCount }: { week: TrainingActivityWeek; maxCount:
     <div
       role="img"
       aria-label={accessibleLabel}
-      className={
-        week.isCurrent
-          ? 'min-w-0 rounded-md bg-primary/5 px-0.5 ring-1 ring-primary/20'
-          : 'min-w-0 px-0.5'
-      }
+      className="flex min-w-0 flex-col items-center gap-1"
     >
-      <div className="relative h-24">
-        {week.workoutCount > 0 && (
-          <span
-            aria-hidden="true"
-            className="absolute inset-x-0 text-center text-[10px] font-medium tabular-nums"
-            style={{ bottom: `${barHeight + 3}px` }}
-          >
-            {week.workoutCount}
-          </span>
-        )}
-        <div
+      {week.workoutCount > 0 ? (
+        <span
           aria-hidden="true"
-          className={`absolute inset-x-1 bottom-0 rounded-t-sm ${week.isCurrent ? 'bg-primary' : 'bg-chart-2'}`}
-          style={{ height: `${barHeight}px` }}
-        />
+          className={`text-[11px] leading-none tabular-nums ${
+            week.isCurrent ? 'font-extrabold text-primary' : 'font-bold text-muted-foreground'
+          }`}
+        >
+          {week.workoutCount}
+        </span>
+      ) : (
+        <span aria-hidden="true" className="h-[11px]" />
+      )}
+
+      <div aria-hidden="true" className="flex w-full max-w-[22px] flex-col-reverse gap-[2.5px]">
+        {segmentCount === 0 ? (
+          <div className="h-[3px] rounded-[2px] bg-border" />
+        ) : (
+          Array.from({ length: segmentCount }, (_, idx) => (
+            <div
+              key={idx}
+              className={`h-[13px] rounded-[2px] ${
+                week.isCurrent ? 'bg-[var(--pj-teal)]' : 'bg-[var(--pj-teal-mid)]'
+              }`}
+            />
+          ))
+        )}
       </div>
+
       <span
         aria-hidden="true"
-        className={`mt-1 block truncate text-center text-[9px] leading-4 ${week.isCurrent ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}
+        className={`mt-0.5 block w-full truncate text-center text-[9.5px] leading-4 tracking-tight ${
+          week.isCurrent ? 'font-extrabold text-primary' : 'font-semibold text-muted-foreground'
+        }`}
       >
         {shortDateFormatter.format(startDate)}
       </span>

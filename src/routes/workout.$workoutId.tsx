@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import { RestTimer } from '#/components/rest-timer.tsx';
+import { RestTimer, type SetLoggedEvent } from '#/components/rest-timer.tsx';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -78,6 +78,7 @@ function WorkoutScreen() {
   // Edit mode walls editing behind an intentional tap; the read-only history view
   // is the default for finished and in-progress workouts alike.
   const [editing, setEditing] = useState(false);
+  const [setLoggedEvent, setSetLoggedEvent] = useState<SetLoggedEvent | null>(null);
   // 'loading' sentinel distinguishes "still reading" from "not found / deleted".
   const view = useLiveQuery(
     () => workoutRepository.getWorkoutView(workoutId),
@@ -116,6 +117,10 @@ function WorkoutScreen() {
   // The append/add affordances: always for an in-progress session, and in edit mode.
   const showAppend = !finished || editing;
 
+  function handleSetLogged(setNumber: number) {
+    setSetLoggedEvent((prev) => ({ setNumber, nonce: (prev?.nonce ?? 0) + 1 }));
+  }
+
   async function handleFinish() {
     await workoutRepository.finishWorkout(workoutId);
     clearRestTimerState(workoutId);
@@ -130,7 +135,7 @@ function WorkoutScreen() {
 
   return (
     <main
-      className={`mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-5 pt-6 ${finished ? 'pb-6' : 'pb-28'}`}
+      className={`mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-5 pt-6 ${finished ? 'pb-6' : 'pb-36'}`}
     >
       <header className="flex items-center justify-between gap-3">
         <Link
@@ -153,9 +158,9 @@ function WorkoutScreen() {
               className="mx-auto w-40 text-center"
             />
           ) : (
-            <p className="font-semibold">{workout.date}</p>
+            <p className="font-extrabold tabular-nums">{workout.date}</p>
           )}
-          <p className="text-xs text-muted-foreground uppercase">
+          <p className="text-xs font-bold tracking-wide text-primary uppercase">
             {workout.unit}
             {finished ? ' · finished' : ' · in progress'}
           </p>
@@ -165,20 +170,21 @@ function WorkoutScreen() {
             Done
           </Button>
         ) : (
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1.5">
             {finished ? (
-              <span className="inline-flex size-9 items-center justify-center text-green-600">
+              <span className="inline-flex size-9 items-center justify-center text-primary">
                 <Check className="size-5" />
               </span>
             ) : (
-              <Button size="sm" onClick={handleFinish}>
+              <Button size="sm" className="pj-btn-tactile font-bold" onClick={handleFinish}>
                 Finish
               </Button>
             )}
             <Button
               size="icon-sm"
-              variant="ghost"
+              variant="outline"
               aria-label="Edit workout"
+              className="border-2 border-[var(--pj-ink)] bg-card"
               onClick={() => setEditing(true)}
             >
               <Pencil />
@@ -190,15 +196,14 @@ function WorkoutScreen() {
       {finished && !editing ? (
         // Read-only detail: show the note only when present, as plain text.
         workout.note ? (
-          <p className="whitespace-pre-wrap rounded-lg border bg-muted/30 p-3 text-sm">
-            {workout.note}
-          </p>
+          <p className="pj-card-soft p-3 text-sm whitespace-pre-wrap">{workout.note}</p>
         ) : null
       ) : (
         <Textarea
           placeholder="Session note (optional)"
           defaultValue={workout.note ?? ''}
           onBlur={(e) => void workoutRepository.updateWorkoutNote(workoutId, e.target.value)}
+          className="bg-card/80"
         />
       )}
 
@@ -212,6 +217,7 @@ function WorkoutScreen() {
             showAppend={showAppend}
             canMoveUp={i > 0}
             canMoveDown={i < blocks.length - 1}
+            onSetLogged={handleSetLogged}
           />
         ))}
       </div>
@@ -244,7 +250,9 @@ function WorkoutScreen() {
           </AlertDialogContent>
         </AlertDialog>
       )}
-      {!finished && <RestTimer key={workoutId} workoutId={workoutId} />}
+      {!finished && (
+        <RestTimer key={workoutId} workoutId={workoutId} setLoggedEvent={setLoggedEvent} />
+      )}
     </main>
   );
 }
@@ -256,6 +264,7 @@ function BlockCard({
   showAppend,
   canMoveUp,
   canMoveDown,
+  onSetLogged,
 }: {
   block: BlockView;
   unit: Unit;
@@ -263,6 +272,7 @@ function BlockCard({
   showAppend: boolean;
   canMoveUp: boolean;
   canMoveDown: boolean;
+  onSetLogged: (setNumber: number) => void;
 }) {
   const lastSet = block.sets.at(-1);
   const [setsParent] = useAutoAnimate();
@@ -291,11 +301,22 @@ function BlockCard({
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border p-4">
+    <section
+      className={
+        block.done && !expanded
+          ? 'pj-card-soft flex flex-col gap-2 px-4 py-3'
+          : 'pj-card flex flex-col gap-3 p-4'
+      }
+    >
       <div className="flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-1">
-          <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
-          <h2 className="min-w-0 flex-1 truncate font-semibold">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border-[1.5px] border-[var(--pj-ink)] bg-[var(--pj-teal-soft)] text-primary"
+          >
+            <Icon className="size-3.5" />
+          </span>
+          <h2 className="min-w-0 flex-1 truncate font-extrabold">
             {!showAppend && block.exercise ? (
               <Link
                 to="/progress/exercise/$exerciseId"
@@ -309,7 +330,7 @@ function BlockCard({
             )}
           </h2>
           {block.done && (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-green-700">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--pj-teal-soft)] px-2 py-0.5 text-xs font-bold text-primary">
               <Check className="size-3.5" /> Done
             </span>
           )}
@@ -326,7 +347,12 @@ function BlockCard({
           </Button>
         ) : (
           showAppend && (
-            <Button size="sm" variant="secondary" onClick={() => void handleDone()}>
+            <Button
+              size="sm"
+              variant="secondary"
+              className="pj-btn-tactile h-7 bg-background px-2.5 text-xs font-extrabold"
+              onClick={() => void handleDone()}
+            >
               <Check /> Done
             </Button>
           )
@@ -369,16 +395,18 @@ function BlockCard({
           <BlockReferences exerciseId={block.block.exerciseId} />
 
           {showAppend && previousPerformance && previousPerformance.length > 0 && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs font-medium text-muted-foreground">
               Last time:{' '}
-              <span className="tabular-nums">{formatSetSummary(previousPerformance, unit)}</span>
+              <span className="font-bold text-foreground tabular-nums">
+                {formatSetSummary(previousPerformance, unit)}
+              </span>
             </p>
           )}
 
           {block.sets.length === 0 ? (
             <p className="text-sm text-muted-foreground">No sets yet.</p>
           ) : (
-            <ol ref={setsParent} className="flex flex-col gap-1">
+            <ol ref={setsParent} className="flex flex-col gap-1.5">
               {block.sets.map((set, i) =>
                 editing ? (
                   <EditableSetRow
@@ -389,11 +417,14 @@ function BlockCard({
                     canMoveDown={i < block.sets.length - 1}
                   />
                 ) : (
-                  <li key={set.id} className="flex items-baseline gap-3 text-sm">
-                    <span className="w-5 text-right tabular-nums text-muted-foreground">
+                  <li
+                    key={set.id}
+                    className="flex items-baseline gap-3 rounded-lg border border-border/70 bg-[var(--pj-surface-soft)] px-3 py-1.5 text-[15px]"
+                  >
+                    <span className="w-5 text-right text-xs font-extrabold text-muted-foreground tabular-nums">
                       {i + 1}
                     </span>
-                    <span className="tabular-nums">
+                    <span className="font-extrabold text-foreground tabular-nums">
                       {set.weight} {unit} × {set.reps}
                     </span>
                   </li>
@@ -405,11 +436,19 @@ function BlockCard({
           {showAppend && (
             // Re-keyed on the seed's id so the draft re-seeds when a Set is committed
             // (clone the row above) or when last-time history loads in for the first Set.
-            <SetEntry key={seed?.id ?? 'first'} blockId={block.block.id} seed={seed} />
+            <SetEntry
+              key={seed?.id ?? 'first'}
+              blockId={block.block.id}
+              seed={seed}
+              nextSetNumber={block.sets.length + 1}
+              onSetLogged={onSetLogged}
+            />
           )}
         </>
       ) : (
-        <p className="truncate text-sm tabular-nums text-muted-foreground">{setSummary}</p>
+        <p className="truncate pl-9 text-xs font-semibold text-muted-foreground tabular-nums">
+          {setSummary}
+        </p>
       )}
     </section>
   );
@@ -624,9 +663,13 @@ function EditableSetRow({
 function SetEntry({
   blockId,
   seed,
+  nextSetNumber,
+  onSetLogged,
 }: {
   blockId: string;
   seed: { weight: number; reps: number } | undefined;
+  nextSetNumber: number;
+  onSetLogged: (setNumber: number) => void;
 }) {
   const [weight, setWeight] = useState(seed ? String(seed.weight) : '');
   const [reps, setReps] = useState(seed ? String(seed.reps) : '');
@@ -641,14 +684,20 @@ function SetEntry({
     }
     setError(null);
     await workoutRepository.addSet(blockId, parsed.data);
+    onSetLogged(nextSetNumber);
     // The block's live view updates, remounting this form seeded from the new set.
   }
 
   return (
-    <form onSubmit={handleAdd} className="flex flex-col gap-2">
+    <form onSubmit={handleAdd} className="flex flex-col gap-2 pt-0.5">
       <div className="flex items-end gap-2">
         <div className="flex flex-1 flex-col gap-1">
-          <Label htmlFor={`${blockId}-weight`}>Weight</Label>
+          <Label
+            htmlFor={`${blockId}-weight`}
+            className="text-[11px] font-extrabold tracking-wide text-muted-foreground uppercase"
+          >
+            Weight
+          </Label>
           <Input
             id={`${blockId}-weight`}
             type="number"
@@ -658,10 +707,16 @@ function SetEntry({
             placeholder="0"
             value={weight}
             onChange={(e) => setWeight(e.target.value)}
+            className="h-10 border-2 border-[var(--pj-ink)] bg-card font-extrabold tabular-nums"
           />
         </div>
         <div className="flex flex-1 flex-col gap-1">
-          <Label htmlFor={`${blockId}-reps`}>Reps</Label>
+          <Label
+            htmlFor={`${blockId}-reps`}
+            className="text-[11px] font-extrabold tracking-wide text-muted-foreground uppercase"
+          >
+            Reps
+          </Label>
           <Input
             id={`${blockId}-reps`}
             type="number"
@@ -671,9 +726,10 @@ function SetEntry({
             placeholder="0"
             value={reps}
             onChange={(e) => setReps(e.target.value)}
+            className="h-10 border-2 border-[var(--pj-ink)] bg-card font-extrabold tabular-nums"
           />
         </div>
-        <Button type="submit" variant="secondary">
+        <Button type="submit" className="pj-btn-coral h-10 rounded-lg px-3.5 font-extrabold">
           <Plus /> Add set
         </Button>
       </div>
