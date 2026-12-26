@@ -3,27 +3,20 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   ArrowLeft,
-  Backpack,
-  BicepsFlexed,
-  Dumbbell,
   Check,
   ChevronDown,
   ChevronUp,
-  CircleDot,
   ExternalLink,
-  Footprints,
   Link2,
   Pencil,
   Pin,
   Plus,
-  Shield,
-  Shirt,
   Trash2,
   X,
-  type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { CategoryIcon } from '#/components/category-icons.tsx';
 import { RestTimer, type SetLoggedEvent } from '#/components/rest-timer.tsx';
 import {
   AlertDialog,
@@ -309,7 +302,6 @@ function BlockCard({
   // from last time's first Set when there is history; otherwise blank.
   const seed = lastSet ?? firstPrevious;
 
-  const Icon = block.exercise?.category ? CATEGORY_ICONS[block.exercise.category] : Dumbbell;
   const detailsVisible = !block.done || expanded;
   const setSummary = formatSetSummary(block.sets, unit);
 
@@ -332,7 +324,7 @@ function BlockCard({
             aria-hidden="true"
             className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border-[1.5px] border-[var(--pj-ink)] bg-[var(--pj-teal-soft)] text-primary"
           >
-            <Icon className="size-3.5" />
+            <CategoryIcon category={block.exercise?.category} className="size-5" />
           </span>
           <h2 className="min-w-0 flex-1 truncate font-extrabold">
             {!showAppend && block.exercise ? (
@@ -953,15 +945,6 @@ function ExercisePicker({
 }
 
 /** A single category filter chip for the picker's browse row. */
-const CATEGORY_ICONS: Record<Category, LucideIcon> = {
-  chest: Shield,
-  back: Backpack,
-  legs: Footprints,
-  shoulders: Shirt,
-  arms: BicepsFlexed,
-  core: CircleDot,
-};
-
 function CategoryChip({
   label,
   active,
@@ -971,8 +954,6 @@ function CategoryChip({
   active: boolean;
   onClick: () => void;
 }) {
-  const Icon = CATEGORY_ICONS[label];
-
   return (
     <button
       type="button"
@@ -984,7 +965,7 @@ function CategoryChip({
           : 'text-muted-foreground hover:bg-accent'
       }`}
     >
-      <Icon aria-hidden="true" className="size-4.5" />
+      <CategoryIcon category={label} className="size-4.5" />
       {label}
     </button>
   );
