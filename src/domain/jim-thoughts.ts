@@ -1,11 +1,7 @@
 import type { JimPose } from '#/domain/jim-sprites.ts';
-import type { Category } from '#/domain/types.ts';
 
 export const DEFAULT_IDLE_SUBTITLE = 'Ready when you are.';
 export const DEFAULT_ACTIVE_SUBTITLE = 'Workout waiting for you.';
-
-/** How long after finishing a Workout it still counts as "just finished". */
-export const JUST_FINISHED_WINDOW_MS = 2 * 60 * 60 * 1000;
 
 /** Minimum gap since the most recent finished Workout to count as a long break. */
 export const LONG_BREAK_THRESHOLD_MS = 14 * 24 * 60 * 60 * 1000;
@@ -27,14 +23,12 @@ export const JIM_THOUGHT_CHANCE = 0.65;
 
 export type JimThoughtContext =
   | 'workout-in-progress'
-  | 'post-leg-day'
   | 'long-break'
   | 'early-morning'
   | 'late-night';
 
 export const JIM_THOUGHTS: Readonly<Record<JimThoughtContext, readonly [string, ...string[]]>> = {
   'workout-in-progress': ['I kept the bench warm.'],
-  'post-leg-day': ['Good luck with the stairs.'],
   'long-break': ["Oh good, you're here. I found a box."],
   'early-morning': ['We could still go back to bed.'],
   'late-night': ['Finally. My operating hours.'],
@@ -43,8 +37,6 @@ export const JIM_THOUGHTS: Readonly<Record<JimThoughtContext, readonly [string, 
 export interface LatestFinishedWorkoutInfo {
   /** Epoch ms when the most recent finished Workout was completed. */
   readonly finishedAt: number;
-  /** Resolved Exercise categories from live Blocks in that Workout (unknown omitted). */
-  readonly categories: readonly Category[];
 }
 
 export interface JimThoughtInput {
@@ -77,7 +69,6 @@ export const HOME_IDLE_JIM_BY_CONTEXT: Readonly<
 > = {
   default: { pose: 'stretch' },
   'workout-in-progress': { pose: 'stretch' },
-  'post-leg-day': { pose: 'sploot' },
   'long-break': { pose: 'box' },
   'early-morning': { pose: 'doze', animate: true, showZzz: true },
   'late-night': { pose: 'prowl' },
@@ -94,9 +85,8 @@ export function getDefaultHomeSubtitle(hasActiveWorkout: boolean): string {
 /**
  * Resolves the highest-priority contextual thought for the current Home visit:
  * 1. Active Workout in progress
- * 2. Just-finished Workout that included a legs Exercise
- * 3. Returning after a long break (requires prior finished history)
- * 4. Time of day (early morning or late night, local time)
+ * 2. Returning after a long break (requires prior finished history)
+ * 3. Time of day (early morning or late night, local time)
  */
 export function resolveJimThoughtContext(input: JimThoughtInput): JimThoughtContext | null {
   if (input.hasActiveWorkout) {
@@ -105,14 +95,6 @@ export function resolveJimThoughtContext(input: JimThoughtInput): JimThoughtCont
 
   if (input.latestFinished) {
     const elapsedMs = input.now.getTime() - input.latestFinished.finishedAt;
-
-    if (
-      elapsedMs >= 0 &&
-      elapsedMs <= JUST_FINISHED_WINDOW_MS &&
-      input.latestFinished.categories.includes('legs')
-    ) {
-      return 'post-leg-day';
-    }
 
     if (elapsedMs >= LONG_BREAK_THRESHOLD_MS) {
       return 'long-break';

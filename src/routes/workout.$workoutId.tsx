@@ -43,7 +43,12 @@ import {
 } from '#/components/ui/select.tsx';
 import { Textarea } from '#/components/ui/textarea.tsx';
 import { findLastUndoneExercise } from '#/domain/jim-sprites.ts';
-import { type JimSurprise, pickAndRememberJimSurprise } from '#/domain/jim-surprises.ts';
+import {
+  clearDailySurpriseAftermath,
+  type JimSurprise,
+  pickAndRememberJimSurprise,
+  saveDailySurpriseAftermath,
+} from '#/domain/jim-surprises.ts';
 import { clearRestTimerState } from '#/domain/rest-timer.ts';
 import { formatSetSummary } from '#/domain/set-summary.ts';
 import {
@@ -137,7 +142,11 @@ function WorkoutScreen() {
     setCompletionSurprise(pickAndRememberJimSurprise());
   }
 
-  async function handleDismissSurprise() {
+  function handleAcceptSurprise(surprise: JimSurprise) {
+    saveDailySurpriseAftermath(surprise.id, workoutId);
+  }
+
+  async function handleCloseSurprise() {
     setCompletionSurprise(null);
     await navigate({ to: '/', viewTransition: true });
   }
@@ -145,6 +154,7 @@ function WorkoutScreen() {
   async function handleDelete() {
     await workoutRepository.deleteWorkout(workoutId);
     clearRestTimerState(workoutId);
+    clearDailySurpriseAftermath(workoutId);
     await navigate({ to: '/', viewTransition: true });
   }
 
@@ -274,7 +284,11 @@ function WorkoutScreen() {
           activeExercise={activeExercise}
         />
       )}
-      <JimSurpriseModal surprise={completionSurprise} onDismiss={handleDismissSurprise} />
+      <JimSurpriseModal
+        surprise={completionSurprise}
+        onAccept={handleAcceptSurprise}
+        onClose={handleCloseSurprise}
+      />
     </main>
   );
 }

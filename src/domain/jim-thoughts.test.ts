@@ -7,7 +7,6 @@ import {
   HOME_IDLE_JIM_BY_CONTEXT,
   JIM_THOUGHT_CHANCE,
   JIM_THOUGHTS,
-  JUST_FINISHED_WINDOW_MS,
   LONG_BREAK_THRESHOLD_MS,
   resolveHomeIdleJim,
   resolveJimThoughtContext,
@@ -48,27 +47,7 @@ describe('jim-thoughts', () => {
       });
     });
 
-    it('picks the post-leg-day thought when a legs workout just finished', () => {
-      const now = localTime(14, 0);
-      const result = selectHomeSubtitle(
-        {
-          hasActiveWorkout: false,
-          latestFinished: {
-            finishedAt: now.getTime() - 15 * 60 * 1000,
-            categories: ['chest', 'legs'],
-          },
-          now,
-        },
-        () => 0,
-      );
-
-      expect(result).toEqual({
-        context: 'post-leg-day',
-        text: 'Good luck with the stairs.',
-      });
-    });
-
-    it('skips the post-leg-day thought when the just-finished workout has no legs or unknown categories', () => {
+    it('falls back to default after a recent workout during daytime (no post-leg-day context)', () => {
       const now = localTime(14, 0);
 
       expect(
@@ -76,8 +55,7 @@ describe('jim-thoughts', () => {
           {
             hasActiveWorkout: false,
             latestFinished: {
-              finishedAt: now.getTime() - 5 * 60 * 1000,
-              categories: ['chest', 'arms'],
+              finishedAt: now.getTime() - 15 * 60 * 1000,
             },
             now,
           },
@@ -87,68 +65,6 @@ describe('jim-thoughts', () => {
         context: 'default',
         text: DEFAULT_IDLE_SUBTITLE,
       });
-
-      expect(
-        selectHomeSubtitle(
-          {
-            hasActiveWorkout: false,
-            latestFinished: {
-              finishedAt: now.getTime() - 5 * 60 * 1000,
-              categories: [],
-            },
-            now,
-          },
-          () => 0,
-        ),
-      ).toEqual({
-        context: 'default',
-        text: DEFAULT_IDLE_SUBTITLE,
-      });
-    });
-
-    it('honours the just-finished window boundaries and ignores future timestamps', () => {
-      const now = localTime(14, 0);
-
-      expect(
-        resolveJimThoughtContext({
-          hasActiveWorkout: false,
-          latestFinished: { finishedAt: now.getTime(), categories: ['legs'] },
-          now,
-        }),
-      ).toBe('post-leg-day');
-
-      expect(
-        resolveJimThoughtContext({
-          hasActiveWorkout: false,
-          latestFinished: {
-            finishedAt: now.getTime() - JUST_FINISHED_WINDOW_MS,
-            categories: ['legs'],
-          },
-          now,
-        }),
-      ).toBe('post-leg-day');
-
-      expect(
-        resolveJimThoughtContext({
-          hasActiveWorkout: false,
-          latestFinished: {
-            finishedAt: now.getTime() - JUST_FINISHED_WINDOW_MS - 1,
-            categories: ['legs'],
-          },
-          now,
-        }),
-      ).toBeNull();
-
-      expect(
-        resolveJimThoughtContext({
-          hasActiveWorkout: false,
-          latestFinished: {
-            finishedAt: now.getTime() + 60_000,
-            categories: ['legs'],
-          },
-          now,
-        }),
-      ).toBeNull();
     });
 
     it('picks the long-break thought when returning after a long gap', () => {
@@ -158,7 +74,6 @@ describe('jim-thoughts', () => {
           hasActiveWorkout: false,
           latestFinished: {
             finishedAt: now.getTime() - LONG_BREAK_THRESHOLD_MS,
-            categories: ['back'],
           },
           now,
         },
@@ -179,7 +94,6 @@ describe('jim-thoughts', () => {
           hasActiveWorkout: false,
           latestFinished: {
             finishedAt: now.getTime() - (LONG_BREAK_THRESHOLD_MS - 1),
-            categories: ['back'],
           },
           now,
         }),
@@ -265,7 +179,7 @@ describe('jim-thoughts', () => {
   });
 
   describe('priority order for overlapping conditions', () => {
-    it('gives active Workout priority over post-leg-day, long-break, and time of day', () => {
+    it('gives active Workout priority over long-break and time of day', () => {
       const earlyMorning = localTime(6, 0);
 
       expect(
@@ -273,7 +187,6 @@ describe('jim-thoughts', () => {
           hasActiveWorkout: true,
           latestFinished: {
             finishedAt: earlyMorning.getTime() - 10 * 60 * 1000,
-            categories: ['legs'],
           },
           now: earlyMorning,
         }),
@@ -284,37 +197,10 @@ describe('jim-thoughts', () => {
           hasActiveWorkout: true,
           latestFinished: {
             finishedAt: earlyMorning.getTime() - 30 * 24 * 60 * 60 * 1000,
-            categories: ['chest'],
           },
           now: localTime(23, 30),
         }),
       ).toBe('workout-in-progress');
-    });
-
-    it('gives post-leg-day priority over time of day', () => {
-      const lateNight = localTime(23, 15);
-      expect(
-        resolveJimThoughtContext({
-          hasActiveWorkout: false,
-          latestFinished: {
-            finishedAt: lateNight.getTime() - 10 * 60 * 1000,
-            categories: ['legs'],
-          },
-          now: lateNight,
-        }),
-      ).toBe('post-leg-day');
-
-      const earlyMorning = localTime(6, 30);
-      expect(
-        resolveJimThoughtContext({
-          hasActiveWorkout: false,
-          latestFinished: {
-            finishedAt: earlyMorning.getTime() - 10 * 60 * 1000,
-            categories: ['legs'],
-          },
-          now: earlyMorning,
-        }),
-      ).toBe('post-leg-day');
     });
 
     it('gives long-break priority over time of day', () => {
@@ -324,7 +210,6 @@ describe('jim-thoughts', () => {
           hasActiveWorkout: false,
           latestFinished: {
             finishedAt: earlyMorning.getTime() - 21 * 24 * 60 * 60 * 1000,
-            categories: ['legs'],
           },
           now: earlyMorning,
         }),
@@ -336,21 +221,19 @@ describe('jim-thoughts', () => {
           hasActiveWorkout: false,
           latestFinished: {
             finishedAt: lateNight.getTime() - 21 * 24 * 60 * 60 * 1000,
-            categories: ['chest'],
           },
           now: lateNight,
         }),
       ).toBe('long-break');
     });
 
-    it('falls through to time of day when a just-finished workout had unknown category', () => {
+    it('falls through to time of day after a recent workout', () => {
       const lateNight = localTime(23, 0);
       expect(
         resolveJimThoughtContext({
           hasActiveWorkout: false,
           latestFinished: {
             finishedAt: lateNight.getTime() - 5 * 60 * 1000,
-            categories: [],
           },
           now: lateNight,
         }),
@@ -382,7 +265,6 @@ describe('jim-thoughts', () => {
           hasActiveWorkout: false,
           latestFinished: {
             finishedAt: now.getTime() - 10 * 60 * 1000,
-            categories: ['legs'],
           },
           now,
         },
@@ -420,7 +302,6 @@ describe('jim-thoughts', () => {
 
       expect(resolveHomeIdleJim('default').pose).toBe('stretch');
       expect(resolveHomeIdleJim('long-break').pose).toBe('box');
-      expect(resolveHomeIdleJim('post-leg-day').pose).toBe('sploot');
       expect(resolveHomeIdleJim('early-morning')).toMatchObject({
         pose: 'doze',
         animate: true,

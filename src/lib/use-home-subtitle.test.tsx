@@ -90,7 +90,7 @@ describe('useHomeSubtitle', () => {
       <SubtitleProbe
         data={{
           activeWorkoutId: null,
-          latestFinished: { finishedAt: now.getTime() - 1000, categories: ['legs'] },
+          latestFinished: { finishedAt: now.getTime() - 30 * 24 * 60 * 60 * 1000 },
         }}
         getNow={() => now}
         rng={rng}
@@ -144,7 +144,7 @@ describe('useHomeSubtitle', () => {
 
   it('re-selects when the active Workout changes and restores pettable stretch on fallback', async () => {
     const now = localTime(14, 0);
-    // 1st selection (idle, post-leg-day): 0 → shows leg-day thought + sploot (non-pettable)
+    // 1st selection (idle, long-break): 0 → shows box thought + box pose (non-pettable)
     // 2nd selection (active workout w-1): 0 → shows active thought
     // 3rd selection (active workout w-2): 0.99 → falls back to default active copy
     // 4th selection (back to idle): 0.99 → falls back to default idle copy + pettable stretch
@@ -155,25 +155,24 @@ describe('useHomeSubtitle', () => {
       .mockReturnValueOnce(0.99)
       .mockReturnValueOnce(0.99);
 
-    const recentLegs = {
-      finishedAt: now.getTime() - 5 * 60 * 1000,
-      categories: ['legs'] as const,
+    const longBreak = {
+      finishedAt: now.getTime() - 21 * 24 * 60 * 60 * 1000,
     };
 
     const { container, rerender } = render(
       <SubtitleProbe
-        data={{ activeWorkoutId: null, latestFinished: recentLegs }}
+        data={{ activeWorkoutId: null, latestFinished: longBreak }}
         getNow={() => now}
         rng={rng}
       />,
     );
-    expect(screen.getByTestId('subtitle').textContent).toBe('Good luck with the stairs.');
-    expect(container.querySelector('[data-jim-pose="sploot"]')).toBeTruthy();
+    expect(screen.getByTestId('subtitle').textContent).toBe("Oh good, you're here. I found a box.");
+    expect(container.querySelector('[data-jim-pose="box"]')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Pet Jim' })).toBeNull();
 
     rerender(
       <SubtitleProbe
-        data={{ activeWorkoutId: 'w-1', latestFinished: recentLegs }}
+        data={{ activeWorkoutId: 'w-1', latestFinished: longBreak }}
         getNow={() => now}
         rng={rng}
       />,
@@ -184,7 +183,7 @@ describe('useHomeSubtitle', () => {
 
     rerender(
       <SubtitleProbe
-        data={{ activeWorkoutId: 'w-2', latestFinished: recentLegs }}
+        data={{ activeWorkoutId: 'w-2', latestFinished: longBreak }}
         getNow={() => now}
         rng={rng}
       />,
@@ -195,7 +194,7 @@ describe('useHomeSubtitle', () => {
 
     rerender(
       <SubtitleProbe
-        data={{ activeWorkoutId: null, latestFinished: recentLegs }}
+        data={{ activeWorkoutId: null, latestFinished: longBreak }}
         getNow={() => now}
         rng={rng}
       />,
@@ -217,11 +216,13 @@ describe('useHomeSubtitle', () => {
     const rng = vi.fn(() => 0);
 
     try {
-      // Seed a just-finished legs workout.
+      // Seed a finished workout from 21 days ago (long break).
       const finished = await repo.startWorkout();
       await repo.addBlock(finished.id, 'builtin:barbell-back-squat');
       await repo.finishWorkout(finished.id);
-      await db.workouts.update(finished.id, { finishedAt: now.getTime() - 10 * 60 * 1000 });
+      await db.workouts.update(finished.id, {
+        finishedAt: now.getTime() - 21 * 24 * 60 * 60 * 1000,
+      });
 
       function LiveHomeHarness() {
         const data = useLiveQuery(
@@ -245,14 +246,18 @@ describe('useHomeSubtitle', () => {
       render(<LiveHomeHarness />);
 
       await waitFor(() => {
-        expect(screen.getByTestId('live-subtitle').textContent).toBe('Good luck with the stairs.');
+        expect(screen.getByTestId('live-subtitle').textContent).toBe(
+          "Oh good, you're here. I found a box.",
+        );
       });
       expect(rng).toHaveBeenCalledTimes(1);
 
       // Mutate the finished workout in IndexedDB so useLiveQuery re-emits while activeWorkoutId stays null.
-      await repo.updateWorkoutNote(finished.id, 'legs fried');
+      await repo.updateWorkoutNote(finished.id, 'back in the saddle');
       await new Promise((resolve) => setTimeout(resolve, 25));
-      expect(screen.getByTestId('live-subtitle').textContent).toBe('Good luck with the stairs.');
+      expect(screen.getByTestId('live-subtitle').textContent).toBe(
+        "Oh good, you're here. I found a box.",
+      );
       expect(rng).toHaveBeenCalledTimes(1);
 
       // Starting a new Workout changes activeWorkoutId from null → new id.

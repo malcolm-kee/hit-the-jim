@@ -1,6 +1,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 
 import { isWorkoutJimPose, JIM_SPRITES, type JimPose } from '#/domain/jim-sprites.ts';
+import { usePrefersReducedMotion } from '#/lib/use-prefers-reduced-motion.ts';
 import { cn } from '#/lib/utils.ts';
 
 export interface JimPerchProps {
@@ -153,21 +154,4 @@ export function JimPerch({
       {content}
     </div>
   );
-}
-
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  });
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onChange = () => setReduced(media.matches);
-    media.addEventListener('change', onChange);
-    return () => media.removeEventListener('change', onChange);
-  }, []);
-
-  return reduced;
 }

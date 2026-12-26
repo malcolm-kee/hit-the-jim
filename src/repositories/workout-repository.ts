@@ -7,7 +7,7 @@ import {
   aggregateTrainingActivity,
   type TrainingActivityData,
 } from '#/domain/training-activity.ts';
-import type { Block, Category, Exercise, Workout, WorkoutSet } from '#/domain/types.ts';
+import type { Block, Exercise, Workout, WorkoutSet } from '#/domain/types.ts';
 import { resolveDefaultUnit } from '#/domain/unit.ts';
 import { setInputSchema, type SetInput } from '#/domain/validation.ts';
 
@@ -50,12 +50,10 @@ export interface WorkoutSummary {
   setCount: number;
 }
 
-/** Most recently finished Workout plus resolved Exercise categories from its live Blocks. */
+/** Most recently finished, non-tombstoned Workout. */
 export interface LatestFinishedWorkout {
   workout: Workout;
   finishedAt: number;
-  /** Distinct resolved Exercise categories on live Blocks (unknown/unset categories omitted). */
-  categories: Category[];
 }
 
 /**
@@ -71,10 +69,15 @@ export interface WorkoutRepository {
   /** The single in-progress Workout (the resume target), or undefined. */
   getActiveWorkout(): Promise<Workout | undefined>;
   /**
-   * Most recently finished, non-tombstoned Workout along with the resolved Exercise
-   * categories of its live Blocks, or undefined if there is no finished history.
+   * Most recently finished, non-tombstoned Workout, or undefined if there is no
+   * finished history.
    */
   getLatestFinishedWorkout(): Promise<LatestFinishedWorkout | undefined>;
+  /**
+   * Returns true if `workoutId` refers to an existing, finished, non-tombstoned
+   * Workout (used to verify cached post-workout UI state like daily aftermaths).
+   */
+  hasFinishedWorkout(workoutId: string): Promise<boolean>;
   /**
    * Finished Workouts for the history list, most recently finished first, each
    * with block/set counts. Excludes in-progress (`finishedAt == null`) and
@@ -173,24 +176,15 @@ export function createWorkoutRepository(db: HitTheJimDB): WorkoutRepository {
       }
       if (!latest) return undefined;
 
-      const blocks = (await db.blocks.where('workoutId').equals(latest.id).toArray()).filter(
-        (b) => b.deletedAt === null,
-      );
-      const exercises = await resolveExercises(
-        db,
-        blocks.map((b) => b.exerciseId),
-      );
-      const categorySet = new Set<Category>();
-      for (const block of blocks) {
-        const category = exercises.get(block.exerciseId)?.category;
-        if (category) categorySet.add(category);
-      }
-
       return {
         workout: latest,
         finishedAt: latest.finishedAt,
-        categories: [...categorySet],
       };
+    },
+
+    async hasFinishedWorkout(workoutId) {
+      const workout = await db.workouts.get(workoutId);
+      return Boolean(workout && workout.finishedAt !== null && workout.deletedAt === null);
     },
 
     async listFinishedWorkouts() {

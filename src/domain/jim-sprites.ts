@@ -35,6 +35,9 @@ export type JimPose =
   | 'sit'
   | 'flop'
   | 'doze'
+  | 'surprise-blep-tuck'
+  | 'surprise-box-sink'
+  | 'surprise-gift-drop'
   | JimExercisePose
   | JimSurprisePose;
 
@@ -285,7 +288,7 @@ export const JIM_SPRITES: Readonly<Record<JimPose, JimSpriteSpec>> = {
     frameWidth: 200,
     frameHeight: 207,
     fps: 0,
-    surfaceY: 0.96,
+    surfaceY: 0.91,
     displayWidth: 168,
     alt: 'Jim the gym cat proudly raising his rump and tail while looking back with a smile',
   },
@@ -308,6 +311,16 @@ export const JIM_SPRITES: Readonly<Record<JimPose, JimSpriteSpec>> = {
     surfaceY: 0.96,
     displayWidth: 152,
     alt: 'Jim the gym cat tilting his head with a tiny pink blep tongue sticking out',
+  },
+  'surprise-blep-tuck': {
+    id: 'surprise-blep-tuck',
+    frames: ['/jim/surprise-blep-tuck.webp'],
+    frameWidth: 180,
+    frameHeight: 218,
+    fps: 0,
+    surfaceY: 0.96,
+    displayWidth: 152,
+    alt: 'Jim the gym cat briefly tucking his tongue back into a tidy smile',
   },
   'surprise-high-five': {
     id: 'surprise-high-five',
@@ -339,6 +352,16 @@ export const JIM_SPRITES: Readonly<Record<JimPose, JimSpriteSpec>> = {
     displayWidth: 168,
     alt: 'Jim the gym cat squeezed snugly inside a tiny cardboard box',
   },
+  'surprise-box-sink': {
+    id: 'surprise-box-sink',
+    frames: ['/jim/surprise-box-sink.webp'],
+    frameWidth: 200,
+    frameHeight: 202,
+    fps: 0,
+    surfaceY: 0.96,
+    displayWidth: 168,
+    alt: 'Jim the gym cat sunk deep inside his cardboard box with only his ears peeking out',
+  },
   'surprise-gift': {
     id: 'surprise-gift',
     frames: ['/jim/surprise-gift.webp'],
@@ -348,6 +371,16 @@ export const JIM_SPRITES: Readonly<Record<JimPose, JimSpriteSpec>> = {
     surfaceY: 0.96,
     displayWidth: 156,
     alt: 'Jim the gym cat sitting proudly with a tiny plush toy mouse gift in his mouth',
+  },
+  'surprise-gift-drop': {
+    id: 'surprise-gift-drop',
+    frames: ['/jim/surprise-gift-drop.webp'],
+    frameWidth: 180,
+    frameHeight: 192,
+    fps: 0,
+    surfaceY: 0.96,
+    displayWidth: 156,
+    alt: 'Jim the gym cat smiling proudly after dropping his plush toy mouse gift for you',
   },
   'surprise-biscuits': {
     id: 'surprise-biscuits',

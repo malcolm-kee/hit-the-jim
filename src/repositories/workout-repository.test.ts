@@ -267,7 +267,7 @@ describe('WorkoutRepository', () => {
       expect(await repo.getLatestFinishedWorkout()).toBeUndefined();
     });
 
-    it('returns the most recently finished non-tombstoned workout and its live block categories', async () => {
+    it('returns the most recently finished non-tombstoned workout', async () => {
       const older = await repo.startWorkout();
       await repo.addBlock(older.id, BENCH);
       await repo.finishWorkout(older.id);
@@ -275,8 +275,6 @@ describe('WorkoutRepository', () => {
 
       const latest = await repo.startWorkout();
       await repo.addBlock(latest.id, SQUAT);
-      const removedBlock = await repo.addBlock(latest.id, BENCH);
-      await repo.removeBlock(removedBlock.id);
       await repo.finishWorkout(latest.id);
       await db.workouts.update(latest.id, { finishedAt: 2000 });
 
@@ -292,32 +290,18 @@ describe('WorkoutRepository', () => {
       const result = await repo.getLatestFinishedWorkout();
       expect(result?.workout.id).toBe(latest.id);
       expect(result?.finishedAt).toBe(2000);
-      expect(result?.categories).toEqual(['legs']);
     });
 
-    it('resolves custom exercise categories and omits unknown or uncategorized exercises', async () => {
-      const exerciseRepo = createExerciseRepository(db);
-      const customUncategorized = await exerciseRepo.createCustomExercise({ name: 'Sled Push' });
-      const customLegs = await exerciseRepo.createCustomExercise({
-        name: 'Belt Squat',
-        category: 'legs',
-      });
+    it('checks whether a specific finished workout is still live', async () => {
+      const active = await repo.startWorkout();
+      expect(await repo.hasFinishedWorkout(active.id)).toBe(false);
+      expect(await repo.hasFinishedWorkout('nonexistent-id')).toBe(false);
 
-      const first = await repo.startWorkout();
-      await repo.addBlock(first.id, customUncategorized.id);
-      await repo.addBlock(first.id, 'missing:exercise-id');
-      await repo.finishWorkout(first.id);
-      await db.workouts.update(first.id, { finishedAt: 1000 });
+      await repo.finishWorkout(active.id);
+      expect(await repo.hasFinishedWorkout(active.id)).toBe(true);
 
-      expect((await repo.getLatestFinishedWorkout())?.categories).toEqual([]);
-
-      const second = await repo.startWorkout();
-      await repo.addBlock(second.id, customLegs.id);
-      await repo.finishWorkout(second.id);
-      await db.workouts.update(second.id, { finishedAt: 2000 });
-      await exerciseRepo.archiveCustomExercise(customLegs.id);
-
-      expect((await repo.getLatestFinishedWorkout())?.categories).toEqual(['legs']);
+      await repo.deleteWorkout(active.id);
+      expect(await repo.hasFinishedWorkout(active.id)).toBe(false);
     });
   });
 

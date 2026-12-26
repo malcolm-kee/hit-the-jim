@@ -1,42 +1,54 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Play } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
 
 import { DataBackupControls } from '#/components/data-backup-controls.tsx';
 import { ExerciseProgressCard } from '#/components/exercise-progress-card.tsx';
-import {
-  createJimLoveHeart,
-  type JimLoveHeart,
-  JimLoveHearts,
-} from '#/components/jim-love-hearts.tsx';
+import { JimLoveHearts } from '#/components/jim-love-hearts.tsx';
 import { JimPerch } from '#/components/jim-perch.tsx';
+import { HomeAftermathPropView } from '#/components/jim-surprise-art.tsx';
 import { JimThoughtCloud } from '#/components/jim-thought-cloud.tsx';
 import { TrainingActivity } from '#/components/training-activity.tsx';
 import { Button } from '#/components/ui/button.tsx';
+import { findLastUndoneExercise, resolveExerciseJimPose } from '#/domain/jim-sprites.ts';
 import {
-  findLastUndoneExercise,
-  JIM_SPRITES,
-  resolveExerciseJimPose,
-} from '#/domain/jim-sprites.ts';
-import { resolveHomeIdleJim } from '#/domain/jim-thoughts.ts';
+  clearDailySurpriseAftermath,
+  type DailySurpriseAftermath,
+  getJimHomeAftermath,
+  readDailySurpriseAftermath,
+} from '#/domain/jim-surprises.ts';
+import { type HomeIdleJimSpec, resolveHomeIdleJim } from '#/domain/jim-thoughts.ts';
+import { useDailyAftermath } from '#/lib/use-daily-aftermath.ts';
 import { useHomeSubtitle } from '#/lib/use-home-subtitle.ts';
+import { usePetJim } from '#/lib/use-pet-jim.ts';
 import { progressRepository } from '#/repositories/progress-repository.ts';
 import { workoutRepository } from '#/repositories/workout-repository.ts';
 
-const STRETCH_PAT_MS = 1400;
-const MAX_ACTIVE_HEARTS = 12;
-
 async function loadHomeData() {
   if (typeof window === 'undefined') return 'loading' as const;
-  const [workout, latestFinished] = await Promise.all([
+  const storedAftermath = readDailySurpriseAftermath();
+  const [workout, latestFinished, aftermathWorkoutLive] = await Promise.all([
     workoutRepository.getActiveWorkout(),
     workoutRepository.getLatestFinishedWorkout(),
+    storedAftermath
+      ? workoutRepository.hasFinishedWorkout(storedAftermath.workoutId)
+      : Promise.resolve(false),
   ]);
+
+  let dailyAftermath: DailySurpriseAftermath | null = null;
+  if (storedAftermath) {
+    if (aftermathWorkoutLive) {
+      dailyAftermath = storedAftermath;
+    } else {
+      clearDailySurpriseAftermath(storedAftermath.workoutId);
+    }
+  }
+
   if (!workout) {
     return {
       activeSession: null,
       latestFinished: latestFinished ?? null,
+      dailyAftermath,
     };
   }
   const view = await workoutRepository.getWorkoutView(workout.id);
@@ -46,6 +58,7 @@ async function loadHomeData() {
       activeExercise: view ? findLastUndoneExercise(view.blocks) : null,
     },
     latestFinished: latestFinished ?? null,
+    dailyAftermath,
   };
 }
 
@@ -77,66 +90,16 @@ function Home() {
           latestFinished: homeData.latestFinished,
         },
   );
-  const idleJim = resolveHomeIdleJim(subtitle.context);
+  const dailyAftermath = useDailyAftermath(homeData === 'loading' ? null : homeData.dailyAftermath);
+  const aftermathSpec = dailyAftermath ? getJimHomeAftermath(dailyAftermath.surpriseId) : null;
+  const contextIdleJim = resolveHomeIdleJim(subtitle.context);
+  const idleJim: HomeIdleJimSpec = aftermathSpec
+    ? { pose: aftermathSpec.pose, width: aftermathSpec.width, animate: aftermathSpec.animate }
+    : contextIdleJim;
   const canPetJim = idleJim.pose === 'stretch';
-  const [petting, setPetting] = useState(false);
-  const [petCount, setPetCount] = useState(0);
-  const [loveHearts, setLoveHearts] = useState<readonly JimLoveHeart[]>([]);
-  const petTimerRef = useRef<number | null>(null);
-  const heartTimersRef = useRef<Map<number, number>>(new Map());
-  const nextHeartIdRef = useRef(1);
-  const lastHeartAngleRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (active !== null || idleJim.pose !== 'stretch' || typeof window === 'undefined') return;
-    const preload = new window.Image();
-    preload.src = JIM_SPRITES['stretch-pat'].frames[0];
-  }, [active, idleJim.pose]);
-
-  useEffect(() => {
-    const heartTimers = heartTimersRef.current;
-    return () => {
-      if (petTimerRef.current !== null) {
-        window.clearTimeout(petTimerRef.current);
-      }
-      for (const timer of heartTimers.values()) {
-        window.clearTimeout(timer);
-      }
-      heartTimers.clear();
-    };
-  }, []);
-
-  function removeLoveHeart(id: number) {
-    const timer = heartTimersRef.current.get(id);
-    if (timer !== undefined) {
-      window.clearTimeout(timer);
-      heartTimersRef.current.delete(id);
-    }
-    setLoveHearts((current) => current.filter((heart) => heart.id !== id));
-  }
-
-  function handlePetJim() {
-    setPetting(true);
-    setPetCount((count) => count + 1);
-    if (petTimerRef.current !== null) {
-      window.clearTimeout(petTimerRef.current);
-    }
-    petTimerRef.current = window.setTimeout(() => {
-      setPetting(false);
-      petTimerRef.current = null;
-    }, STRETCH_PAT_MS);
-
-    const heartId = nextHeartIdRef.current++;
-    const heart = createJimLoveHeart(heartId, lastHeartAngleRef.current);
-    lastHeartAngleRef.current = heart.angleDeg;
-    setLoveHearts((current) => [...current.slice(-(MAX_ACTIVE_HEARTS - 1)), heart]);
-
-    // Safety cleanup if animationend does not fire (e.g., backgrounded tab)
-    const fallbackTimer = window.setTimeout(() => {
-      removeLoveHeart(heartId);
-    }, heart.durationMs + 250);
-    heartTimersRef.current.set(heartId, fallbackTimer);
-  }
+  const { petting, petCount, loveHearts, handlePetJim, removeLoveHeart } = usePetJim(
+    active === null && canPetJim,
+  );
 
   async function handleStart() {
     const workout = await workoutRepository.startWorkout();
@@ -188,7 +151,11 @@ function Home() {
           </div>
         </section>
       ) : (
-        <section className="relative mt-11">
+        <section
+          className="relative mt-11"
+          data-jim-aftermath={dailyAftermath?.surpriseId ?? undefined}
+        >
+          {aftermathSpec?.prop && <HomeAftermathPropView prop={aftermathSpec.prop} />}
           <JimPerch
             pose={canPetJim && petting ? 'stretch-pat' : idleJim.pose}
             width={idleJim.width}

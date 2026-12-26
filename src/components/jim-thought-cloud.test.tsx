@@ -20,13 +20,13 @@ describe('JimThoughtCloud', () => {
   it('renders a thought cloud with decorative trailing bubbles for contextual Jim thoughts', () => {
     const { container } = render(
       <JimThoughtCloud
-        subtitle={{ context: 'post-leg-day', text: 'Good luck with the stairs.' }}
+        subtitle={{ context: 'long-break', text: "Oh good, you're here. I found a box." }}
       />,
     );
 
-    const cloud = container.querySelector('[data-jim-thought="post-leg-day"]');
+    const cloud = container.querySelector('[data-jim-thought="long-break"]');
     expect(cloud).toBeTruthy();
-    expect(cloud?.textContent).toBe('Good luck with the stairs.');
+    expect(cloud?.textContent).toBe("Oh good, you're here. I found a box.");
     expect(cloud?.querySelectorAll('[data-thought-dot]')).toHaveLength(2);
     expect(cloud?.querySelector('[aria-hidden="true"]')).toBeTruthy();
   });
