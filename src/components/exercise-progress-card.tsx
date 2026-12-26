@@ -8,9 +8,12 @@ import { Sparkline } from './progress-chart.tsx';
 export function ExerciseProgressCard({
   progress,
   showWorkoutCount = false,
+  embedded = false,
 }: {
   progress: ExerciseProgress;
   showWorkoutCount?: boolean;
+  /** When true, renders as a flush row inside a parent `.pj-card` list. */
+  embedded?: boolean;
 }) {
   const unit = progress.defaultUnit;
   const series = progress.pointsByUnit[unit];
@@ -21,25 +24,31 @@ export function ExerciseProgressCard({
     <Link
       to="/progress/exercise/$exerciseId"
       params={{ exerciseId: progress.exerciseId }}
-      className="flex items-center gap-3 rounded-lg border bg-card/70 p-4 shadow-xs transition-colors hover:bg-accent"
+      className={
+        embedded
+          ? 'flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-accent/40'
+          : 'pj-card flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-accent/40'
+      }
     >
       <div className="min-w-0 flex-1">
-        <h3 className="truncate font-semibold">{progress.exercise?.name ?? 'Unknown exercise'}</h3>
-        <p className="mt-1 text-lg font-medium tabular-nums">
+        <h3 className="truncate text-[14px] font-extrabold text-foreground">
+          {progress.exercise?.name ?? 'Unknown exercise'}
+        </h3>
+        <p className="mt-0.5 text-[17px] leading-tight font-extrabold text-primary tabular-nums">
           {latest.bestSet.weight} {latest.workout.unit} × {latest.bestSet.reps}
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="mt-0.5 text-xs font-semibold text-muted-foreground tabular-nums">
           {latest.workout.date}
           {showWorkoutCount && ` · ${plural(workoutCount, 'workout')}`}
         </p>
         {series.length === 1 && (
-          <p className="mt-2 text-xs text-muted-foreground">
+          <p className="mt-1.5 text-xs text-muted-foreground">
             Log this exercise again to see a trend.
           </p>
         )}
       </div>
       {series.length >= 2 && <Sparkline points={series} unit={unit} />}
-      <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+      <ChevronRight className="size-4 shrink-0 text-foreground" />
     </Link>
   );
 }

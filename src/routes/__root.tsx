@@ -36,7 +36,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       // PWA: status-bar / install chrome colors.
       {
         name: 'theme-color',
-        content: '#173a40',
+        content: '#faf7ee',
       },
       {
         name: 'mobile-web-app-capable',

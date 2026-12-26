@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { JimPerch } from '#/components/jim-perch.tsx';
 import { ProgressChart } from '#/components/progress-chart.tsx';
 import type { Unit } from '#/domain/types.ts';
 import { progressRepository } from '#/repositories/progress-repository.ts';
@@ -57,7 +58,7 @@ function ExerciseProgressScreen() {
           <ArrowLeft className="size-5" />
         </Link>
         <div className="min-w-0">
-          <h1 className="truncate text-xl font-bold tracking-tight">
+          <h1 className="truncate text-xl font-extrabold tracking-tight">
             {progress.exercise?.name ?? 'Unknown exercise'}
           </h1>
           {!progress.exercise && (
@@ -67,16 +68,19 @@ function ExerciseProgressScreen() {
       </header>
 
       {progress.units.length > 1 && (
-        <div className="flex gap-1 rounded-lg bg-muted p-1" aria-label="Weight unit">
+        <div
+          className="flex gap-1 rounded-xl border-2 border-[var(--pj-ink)] bg-secondary p-1"
+          aria-label="Weight unit"
+        >
           {progress.units.map((availableUnit) => (
             <button
               key={availableUnit}
               type="button"
               aria-pressed={selectedUnit === availableUnit}
               onClick={() => setUnit(availableUnit)}
-              className={`flex-1 rounded-md px-3 py-2 text-sm font-medium uppercase ${
+              className={`flex-1 rounded-lg px-3 py-2 text-sm font-bold uppercase ${
                 selectedUnit === availableUnit
-                  ? 'bg-background text-foreground shadow-xs'
+                  ? 'bg-card text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -88,56 +92,67 @@ function ExerciseProgressScreen() {
 
       <section aria-labelledby="best-set-history" className="flex flex-col gap-3">
         <div>
-          <h2 id="best-set-history" className="font-semibold">
+          <h2 id="best-set-history" className="font-pixel text-xs text-foreground">
             Best Set history
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="mt-1 text-xs font-medium text-muted-foreground">
             Highest weight per Workout; ties use more reps. Showing {selectedUnit} only.
           </p>
         </div>
+
         {points.length === 1 ? (
-          <div className="rounded-lg border bg-card/70 p-5 text-center">
-            <p className="text-lg font-semibold tabular-nums">
-              {points[0]!.bestSet.weight} {selectedUnit} × {points[0]!.bestSet.reps}
-            </p>
-            <p className="text-sm text-muted-foreground">{points[0]!.workout.date}</p>
-            <p className="mt-3 text-sm text-muted-foreground">
-              Log this exercise again to see a trend.
-            </p>
+          <div className="relative mt-11">
+            <JimPerch pose="squat" align="right" />
+            <div className="pj-card p-5 text-center">
+              <p className="text-lg font-extrabold text-primary tabular-nums">
+                {points[0]!.bestSet.weight} {selectedUnit} × {points[0]!.bestSet.reps}
+              </p>
+              <p className="text-sm text-muted-foreground">{points[0]!.workout.date}</p>
+              <p className="mt-3 text-sm text-muted-foreground">
+                Log this exercise again to see a trend.
+              </p>
+            </div>
           </div>
         ) : (
-          <ProgressChart points={points} unit={selectedUnit} />
+          <ProgressChart
+            points={points}
+            unit={selectedUnit}
+            perch={<JimPerch pose="squat" align="right" />}
+          />
         )}
       </section>
 
       <section aria-labelledby="exact-history" className="flex flex-col gap-3">
-        <h2 id="exact-history" className="font-semibold">
+        <h2 id="exact-history" className="font-pixel text-xs text-foreground">
           Exact history
         </h2>
         <ol className="flex flex-col gap-3">
           {[...points].reverse().map((point) => (
-            <li key={point.workout.id} className="rounded-lg border bg-card/70 p-4">
+            <li key={point.workout.id} className="pj-card p-4">
               <div className="flex items-baseline justify-between gap-3">
                 <Link
                   to="/workout/$workoutId"
                   params={{ workoutId: point.workout.id }}
-                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                  className="font-extrabold text-primary underline-offset-4 hover:underline"
                 >
                   {point.workout.date}
                 </Link>
-                <p className="text-sm font-medium tabular-nums">
+                <p className="text-sm font-extrabold tabular-nums">
                   Best: {point.bestSet.weight} {selectedUnit} × {point.bestSet.reps}
                 </p>
               </div>
               <div className="mt-3 flex flex-col gap-3">
                 {point.blocks.map((block, blockIndex) => (
-                  <div key={block.block.id} className="rounded-md bg-muted/40 p-3">
-                    <h3 className="text-xs font-medium text-muted-foreground">
+                  <div
+                    key={block.block.id}
+                    className="rounded-lg border border-border/70 bg-[var(--pj-surface-soft)] p-3"
+                  >
+                    <h3 className="text-xs font-bold text-muted-foreground">
                       Block {blockIndex + 1}
                     </h3>
                     <ol className="mt-1 flex flex-col gap-1">
                       {block.sets.map((set, setIndex) => (
-                        <li key={set.id} className="flex gap-3 text-sm tabular-nums">
+                        <li key={set.id} className="flex gap-3 text-sm font-semibold tabular-nums">
                           <span className="w-5 text-right text-muted-foreground">
                             {setIndex + 1}
                           </span>

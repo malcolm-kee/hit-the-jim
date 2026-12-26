@@ -49,15 +49,18 @@ pnpm dev          # http://localhost:3000
 ```
 src/
   domain/        Pure types + logic: types.ts, validation.ts, ids.ts, unit.ts,
-                 clock.ts, exercises.ts (the built-in exercise catalog)
+                 clock.ts, exercises.ts (the built-in exercise catalog),
+                 jim-sprites.ts (typed sprite manifest & surfaceY metadata)
   db/            schema.ts — the Dexie/IndexedDB schema (sole storage impl)
   repositories/  workout-, exercise-, and progress-repository.ts (+ tests) —
                  the UI's only data access layer
   routes/        index.tsx (home: start/resume + history), workout.$workoutId.tsx,
-                 __root.tsx (shell, head, PWA registration)
-  components/ui/ shadcn components
+                 progress.index.tsx, progress.exercise.$exerciseId.tsx,
+                 history.tsx, __root.tsx (shell, head, PWA registration)
+  components/    jim-perch.tsx, rest-timer.tsx, training-activity.tsx,
+                 progress-chart.tsx, ui/ (shadcn components)
 scripts/         build-sw.mjs (Workbox SW), fetch-fonts.mjs, app icons
-public/          manifest.webmanifest, icons, self-hosted fonts
+public/          manifest.webmanifest, icons, self-hosted fonts, jim/ sprites
 docs/            adr/ (architecture decisions), pwa-offline-verification.md
 ```
 
@@ -74,3 +77,24 @@ Vite plugin, because TanStack Start's SPA prerender emits the shell after the cl
 bundle. See [ADR 0002](docs/adr/0002-service-worker-via-post-build-workbox.md) and
 [docs/pwa-offline-verification.md](docs/pwa-offline-verification.md) for how offline is
 verified.
+
+## Jim sprites & surface baseline
+
+Jim (the calico gym cat) perches directly on UI borders via [`JimPerch`](src/components/jim-perch.tsx):
+on Home (`stretch` / `sit`), on the sticky `RestTimer` during workouts (`sit` idle →
+`squat` briefly when a Set is logged → 2-frame animated `flop` while resting → 2-frame
+animated `doze` at `3m+`/`5m+`), and on the Exercise Progress chart (`squat`).
+
+To keep new poses easy to drop in without hardcoded pixel offsets:
+
+- **Assets & offline caching:** Transparent pixel-art sprites live in `public/jim/*.webp`
+  and are precached by `scripts/build-sw.mjs`. Multi-frame animations (`flop-0/1`,
+  `doze-0/1`) share a union bounding box across frames so 2-frame playback never jitters.
+- **Flat-shelf camera constraint:** Sprites are authored on a `0°` flat 2D horizontal
+  ground plane (not 3/4 diagonal perspective) so front paws, belly, and rear legs meet
+  the same horizontal border without floating limbs.
+- **`surfaceY` metadata:** Each pose in [`src/domain/jim-sprites.ts`](src/domain/jim-sprites.ts)
+  declares a normalized `surfaceY` (`0..1` from top) marking the horizontal contact plane.
+  `JimPerch` positions itself solely from that value
+  (`transform: translateY(calc(-100% * var(--jim-surface-y)))`) and disables frame loops
+  automatically when `prefers-reduced-motion: reduce` is active.
