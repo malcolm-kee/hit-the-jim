@@ -62,7 +62,29 @@ export function formatRestDuration(elapsedMs: number): string {
   return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
+export const REST_MILESTONE_3M_MS = 3 * 60 * 1000;
+export const REST_MILESTONE_5M_MS = 5 * 60 * 1000;
+
+export type RestTimerMilestone = 'none' | '3m' | '5m';
+
+export function getRestTimerMilestone(elapsedMs: number): RestTimerMilestone {
+  if (elapsedMs >= REST_MILESTONE_5M_MS) return '5m';
+  if (elapsedMs >= REST_MILESTONE_3M_MS) return '3m';
+  return 'none';
+}
+
+export interface RestTimerPreferences {
+  chimeEnabled: boolean;
+  wakeLockEnabled: boolean;
+}
+
+export const DEFAULT_REST_TIMER_PREFERENCES: RestTimerPreferences = {
+  chimeEnabled: true,
+  wakeLockEnabled: true,
+};
+
 const STORAGE_KEY_PREFIX = 'hit-the-jim:rest-timer:';
+const PREFERENCES_STORAGE_KEY = 'hit-the-jim:rest-timer-prefs';
 
 export function getRestTimerStorageKey(workoutId: string): string {
   return `${STORAGE_KEY_PREFIX}${workoutId}`;
@@ -114,6 +136,45 @@ export function clearRestTimerState(workoutId: string): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.removeItem(getRestTimerStorageKey(workoutId));
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
+export function parseRestTimerPreferences(raw: string | null): RestTimerPreferences {
+  if (!raw) return DEFAULT_REST_TIMER_PREFERENCES;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return DEFAULT_REST_TIMER_PREFERENCES;
+    const candidate = parsed as Record<string, unknown>;
+    return {
+      chimeEnabled:
+        typeof candidate.chimeEnabled === 'boolean'
+          ? candidate.chimeEnabled
+          : DEFAULT_REST_TIMER_PREFERENCES.chimeEnabled,
+      wakeLockEnabled:
+        typeof candidate.wakeLockEnabled === 'boolean'
+          ? candidate.wakeLockEnabled
+          : DEFAULT_REST_TIMER_PREFERENCES.wakeLockEnabled,
+    };
+  } catch {
+    return DEFAULT_REST_TIMER_PREFERENCES;
+  }
+}
+
+export function loadRestTimerPreferences(): RestTimerPreferences {
+  if (typeof window === 'undefined') return DEFAULT_REST_TIMER_PREFERENCES;
+  try {
+    return parseRestTimerPreferences(window.localStorage.getItem(PREFERENCES_STORAGE_KEY));
+  } catch {
+    return DEFAULT_REST_TIMER_PREFERENCES;
+  }
+}
+
+export function saveRestTimerPreferences(prefs: RestTimerPreferences): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(prefs));
   } catch {
     // Ignore storage failures.
   }

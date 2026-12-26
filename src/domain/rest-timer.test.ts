@@ -2,15 +2,22 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
   clearRestTimerState,
+  DEFAULT_REST_TIMER_PREFERENCES,
   formatRestDuration,
   getRestTimerElapsedMs,
+  getRestTimerMilestone,
   getRestTimerStorageKey,
   INITIAL_REST_TIMER_STATE,
   isRestTimerRunning,
+  loadRestTimerPreferences,
   loadRestTimerState,
+  parseRestTimerPreferences,
   parseRestTimerState,
   pauseRestTimer,
   resetRestTimer,
+  REST_MILESTONE_3M_MS,
+  REST_MILESTONE_5M_MS,
+  saveRestTimerPreferences,
   saveRestTimerState,
   startRestTimer,
 } from './rest-timer.ts';
@@ -31,6 +38,17 @@ describe('formatRestDuration', () => {
   it('formats durations of one hour or longer as H:MM:SS', () => {
     expect(formatRestDuration(3_600_000)).toBe('1:00:00');
     expect(formatRestDuration(3_665_000)).toBe('1:01:05');
+  });
+});
+
+describe('getRestTimerMilestone', () => {
+  it('returns none under 3m, 3m between 3m and 5m, and 5m at or above 5m', () => {
+    expect(getRestTimerMilestone(0)).toBe('none');
+    expect(getRestTimerMilestone(REST_MILESTONE_3M_MS - 1)).toBe('none');
+    expect(getRestTimerMilestone(REST_MILESTONE_3M_MS)).toBe('3m');
+    expect(getRestTimerMilestone(REST_MILESTONE_5M_MS - 1)).toBe('3m');
+    expect(getRestTimerMilestone(REST_MILESTONE_5M_MS)).toBe('5m');
+    expect(getRestTimerMilestone(REST_MILESTONE_5M_MS + 60_000)).toBe('5m');
   });
 });
 
@@ -100,5 +118,18 @@ describe('rest timer storage helpers', () => {
     expect(parseRestTimerState(JSON.stringify({ elapsedMs: 100, startedAt: 'bad' }))).toEqual(
       INITIAL_REST_TIMER_STATE,
     );
+  });
+
+  it('persists and parses chime and wake-lock preferences with safe defaults', () => {
+    expect(loadRestTimerPreferences()).toEqual(DEFAULT_REST_TIMER_PREFERENCES);
+
+    saveRestTimerPreferences({ chimeEnabled: false, wakeLockEnabled: true });
+    expect(loadRestTimerPreferences()).toEqual({ chimeEnabled: false, wakeLockEnabled: true });
+
+    expect(parseRestTimerPreferences('{bad')).toEqual(DEFAULT_REST_TIMER_PREFERENCES);
+    expect(parseRestTimerPreferences(JSON.stringify({ chimeEnabled: false }))).toEqual({
+      chimeEnabled: false,
+      wakeLockEnabled: true,
+    });
   });
 });
