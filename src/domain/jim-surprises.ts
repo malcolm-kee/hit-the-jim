@@ -1,5 +1,6 @@
 import { formatLocalDate } from '#/domain/clock.ts';
 import type { JimPose, JimSurprisePose } from '#/domain/jim-sprites.ts';
+import { m } from '#/paraglide/messages.js';
 
 export type JimSurpriseReactionKind =
   | 'tail-flick'
@@ -47,61 +48,81 @@ export interface DailySurpriseAftermath {
   readonly date: string;
 }
 
+function createSurprise(
+  id: JimSurprisePose,
+  getTitle: () => string,
+  getMessage: () => string,
+  getButtonLabel: () => string,
+): JimSurprise {
+  return {
+    id,
+    get title() {
+      return getTitle();
+    },
+    get message() {
+      return getMessage();
+    },
+    get buttonLabel() {
+      return getButtonLabel();
+    },
+  };
+}
+
 export const JIM_SURPRISES: readonly [JimSurprise, ...JimSurprise[]] = [
-  {
-    id: 'surprise-butt',
-    title: 'Highest honor',
-    message: "Jim trusts you so much he's showing you his butt. Don't make it weird.",
-    buttonLabel: 'Thanks, Jim',
-  },
-  {
-    id: 'surprise-tummy',
-    title: "It's a trap",
-    message: 'You earned two belly rubs. A third one is entirely at your own risk.',
-    buttonLabel: 'Risk it',
-  },
-  {
-    id: 'surprise-blep',
-    title: 'No thoughts, just gains',
-    message: 'You lifted heavy things. Jim forgot to put his tongue back in.',
-    buttonLabel: 'Fair trade',
-  },
-  {
-    id: 'surprise-high-five',
-    title: 'Bean slap!',
-    message: 'High five! Please wash your hands before touching the toe beans.',
-    buttonLabel: 'Slap the beans',
-  },
-  {
-    id: 'surprise-loaf',
-    title: 'Fresh out the oven',
-    message: "Workout's done. Jim has officially retracted all limbs for recovery.",
-    buttonLabel: 'Good loaf',
-  },
-  {
-    id: 'surprise-box',
-    title: 'If I fits, I sits',
-    message: 'Zero personal space, maximum pride. Great session, human.',
-    buttonLabel: 'Cozy',
-  },
-  {
-    id: 'surprise-gift',
-    title: 'A trophy for you',
-    message: 'You did the lifting, so Jim hunted this plush mouse for your post-workout protein.',
-    buttonLabel: 'Accept gift',
-  },
-  {
-    id: 'surprise-biscuits',
-    title: "Biscuit factory's open",
-    message: "Jim's kneading your gym towel to help with the muscle soreness. You're welcome.",
-    buttonLabel: 'Order up',
-  },
-  {
-    id: 'surprise-sploot',
-    title: 'Full sploot mode',
-    message: 'Legs cooked. Spine optional. Jim recommends lying on the floor for 10 minutes.',
-    buttonLabel: 'Floor time',
-  },
+  createSurprise(
+    'surprise-butt',
+    () => m.surpriseButtTitle(),
+    () => m.surpriseButtMessage(),
+    () => m.surpriseButtButton(),
+  ),
+  createSurprise(
+    'surprise-tummy',
+    () => m.surpriseTummyTitle(),
+    () => m.surpriseTummyMessage(),
+    () => m.surpriseTummyButton(),
+  ),
+  createSurprise(
+    'surprise-blep',
+    () => m.surpriseBlepTitle(),
+    () => m.surpriseBlepMessage(),
+    () => m.surpriseBlepButton(),
+  ),
+  createSurprise(
+    'surprise-high-five',
+    () => m.surpriseHighFiveTitle(),
+    () => m.surpriseHighFiveMessage(),
+    () => m.surpriseHighFiveButton(),
+  ),
+  createSurprise(
+    'surprise-loaf',
+    () => m.surpriseLoafTitle(),
+    () => m.surpriseLoafMessage(),
+    () => m.surpriseLoafButton(),
+  ),
+  createSurprise(
+    'surprise-box',
+    () => m.surpriseBoxTitle(),
+    () => m.surpriseBoxMessage(),
+    () => m.surpriseBoxButton(),
+  ),
+  createSurprise(
+    'surprise-gift',
+    () => m.surpriseGiftTitle(),
+    () => m.surpriseGiftMessage(),
+    () => m.surpriseGiftButton(),
+  ),
+  createSurprise(
+    'surprise-biscuits',
+    () => m.surpriseBiscuitsTitle(),
+    () => m.surpriseBiscuitsMessage(),
+    () => m.surpriseBiscuitsButton(),
+  ),
+  createSurprise(
+    'surprise-sploot',
+    () => m.surpriseSplootTitle(),
+    () => m.surpriseSplootMessage(),
+    () => m.surpriseSplootButton(),
+  ),
 ];
 
 export const JIM_SURPRISE_REACTIONS: Readonly<Record<JimSurprisePose, JimSurpriseReactionSpec>> = {

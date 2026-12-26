@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import type { Unit } from '#/domain/types.ts';
+import { m } from '#/paraglide/messages.js';
 import type { ExerciseProgressPoint } from '#/repositories/progress-repository.ts';
 
 const WIDTH = 360;
@@ -50,7 +51,7 @@ export function ProgressChart({
             viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
             className="h-auto w-full min-w-72"
             role="group"
-            aria-label={`Best set weight history in ${unit}. Select a point for its complete value.`}
+            aria-label={m.progressChartAria({ unit })}
           >
             <line x1={LEFT} y1={TOP} x2={LEFT} y2={HEIGHT - BOTTOM} className="stroke-border" />
             <line
@@ -142,7 +143,7 @@ export function ProgressChart({
           onClick={() => setShowAll((value) => !value)}
           className="self-center text-sm font-bold text-primary underline-offset-4 hover:underline"
         >
-          {showAll ? 'Show recent 12' : `View all ${points.length} workouts`}
+          {showAll ? m.progressChartShowRecent() : m.progressChartViewAll({ count: points.length })}
         </button>
       )}
     </div>
@@ -156,12 +157,12 @@ export function Sparkline({ points, unit }: { points: ExerciseProgressPoint[]; u
 
   return (
     <div className="flex shrink-0 flex-col items-end gap-0.5">
-      <span className="sr-only">Trend ({unit})</span>
+      <span className="sr-only">{m.progressSparklineSrOnly({ unit })}</span>
       <svg
         viewBox="0 0 84 30"
         className="h-[30px] w-[84px]"
         role="img"
-        aria-label={`${unit} weight trend`}
+        aria-label={m.progressSparklineAria({ unit })}
       >
         <path
           d={stepPath}

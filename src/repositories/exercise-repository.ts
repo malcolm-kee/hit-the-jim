@@ -16,11 +16,13 @@ import {
   type CustomExerciseInput,
   type ReferenceInput,
 } from '#/domain/validation.ts';
+import { compareLocalizedStrings } from '#/lib/locale.ts';
+import { m } from '#/paraglide/messages.js';
 
 /** Thrown when creating a Custom Exercise whose name already exists in the live catalog. */
 export class DuplicateExerciseNameError extends Error {
   constructor(name: string) {
-    super(`An exercise named “${name}” already exists.`);
+    super(m.errorDuplicateExerciseName({ name }));
     this.name = 'DuplicateExerciseNameError';
   }
 }
@@ -42,13 +44,28 @@ export interface CatalogFilter {
   query: string;
 }
 
+function matchesExerciseQuery(exercise: Exercise, normalizedQuery: string): boolean {
+  const candidates = exercise.searchAliases
+    ? [exercise.name, ...exercise.searchAliases]
+    : [exercise.name];
+  const lowered = candidates.map((value) => value.toLowerCase());
+  if (lowered.some((value) => value.includes(normalizedQuery))) return true;
+
+  // Support multi-word queries (e.g. "barbell squat" or "杠铃 硬举") where every
+  // token appears somewhere in the name or its search aliases.
+  const tokens = normalizedQuery.split(/\s+/).filter(Boolean);
+  if (tokens.length <= 1) return false;
+  return tokens.every((token) => lowered.some((value) => value.includes(token)));
+}
+
 /**
  * Filter the annotated catalog for the picker's category-browse. The
  * rules, applied to each item:
  * - with **neither** a category chip nor a query → show only **pinned** Exercises
  *   (the default short list);
  * - a category chip narrows to that Category (pinned **and** unpinned);
- * - a query narrows by case-insensitive name substring;
+ * - a query narrows by case-insensitive substring (or multi-token match) against
+ *   the Exercise's name and any shipped `searchAliases`;
  * - a chip and a query combine (logical AND).
  *
  * `items` is assumed already pinned-first sorted (as `listExercises` returns), so
@@ -66,7 +83,7 @@ export function filterCatalog(
   return items.filter((it) => {
     if (!browsing) return it.pinned;
     if (category !== null && it.exercise.category !== category) return false;
-    if (q.length > 0 && !it.exercise.name.toLowerCase().includes(q)) return false;
+    if (q.length > 0 && !matchesExerciseQuery(it.exercise, q)) return false;
     return true;
   });
 }
@@ -222,7 +239,7 @@ export function createExerciseRepository(db: HitTheJimDB): ExerciseRepository {
         .sort((a, b) => {
           // Pinned block leads; within each block, alphabetical by name.
           if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-          return a.exercise.name.localeCompare(b.exercise.name);
+          return compareLocalizedStrings(a.exercise.name, b.exercise.name);
         });
     },
 

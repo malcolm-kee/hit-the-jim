@@ -1,3 +1,5 @@
+import { m } from '#/paraglide/messages.js';
+
 import type { Workout } from './types.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -65,7 +67,7 @@ export function aggregateTrainingActivity(
 }
 
 export function formatWorkoutCount(count: number): string {
-  return `${count} workout${count === 1 ? '' : 's'}`;
+  return m.trainingWorkoutCount({ count });
 }
 
 function toCalendarDay(date: string): number {

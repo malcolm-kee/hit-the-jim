@@ -21,6 +21,7 @@ import { type HomeIdleJimSpec, resolveHomeIdleJim } from '#/domain/jim-thoughts.
 import { useDailyAftermath } from '#/lib/use-daily-aftermath.ts';
 import { useHomeSubtitle } from '#/lib/use-home-subtitle.ts';
 import { usePetJim } from '#/lib/use-pet-jim.ts';
+import { m } from '#/paraglide/messages.js';
 import { progressRepository } from '#/repositories/progress-repository.ts';
 import { workoutRepository } from '#/repositories/workout-repository.ts';
 
@@ -124,7 +125,7 @@ function Home() {
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-5 py-8">
       <header className="flex flex-col gap-3">
         <h1 className="font-pixel text-[19px] leading-snug tracking-tight text-foreground">
-          Hit the Jim
+          {m.appName()}
         </h1>
         <JimThoughtCloud subtitle={subtitle} />
       </header>
@@ -137,7 +138,7 @@ function Home() {
           <div className="pj-card flex flex-col gap-3 p-4">
             <div>
               <p className="text-xs font-bold tracking-wide text-primary uppercase">
-                Workout in progress
+                {m.homeWorkoutInProgress()}
               </p>
               <p className="text-lg font-extrabold tabular-nums">{active.date}</p>
             </div>
@@ -146,7 +147,7 @@ function Home() {
               onClick={handleResume}
               className="pj-btn-coral font-pixel h-12 rounded-xl text-xs"
             >
-              <Play className="size-3.5 fill-current" /> Resume workout
+              <Play className="size-3.5 fill-current" /> {m.homeResumeWorkout()}
             </Button>
           </div>
         </section>
@@ -164,7 +165,7 @@ function Home() {
             reactionKey={canPetJim ? petCount : undefined}
             align="right"
             onClick={canPetJim ? handlePetJim : undefined}
-            ariaLabel={canPetJim ? 'Pet Jim' : undefined}
+            ariaLabel={canPetJim ? m.homePetJim() : undefined}
             overlay={
               canPetJim ? (
                 <JimLoveHearts hearts={loveHearts} onHeartDone={removeLoveHeart} />
@@ -177,7 +178,7 @@ function Home() {
             onClick={handleStart}
             className="pj-btn-coral font-pixel h-[54px] w-full justify-start gap-2.5 rounded-xl pl-6 text-xs"
           >
-            <Play className="size-3.5 fill-current" /> Start workout
+            <Play className="size-3.5 fill-current" /> {m.homeStartWorkout()}
           </Button>
         </section>
       )}
@@ -201,12 +202,12 @@ function PopularExercises() {
   return (
     <section className="flex flex-col gap-2.5">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-pixel text-xs text-foreground">Popular exercises</h2>
+        <h2 className="font-pixel text-xs text-foreground">{m.homePopularExercises()}</h2>
         <Link
           to="/progress"
           className="text-xs font-bold text-primary underline-offset-4 hover:underline"
         >
-          View all →
+          {m.homeViewAll()}
         </Link>
       </div>
 
@@ -214,7 +215,7 @@ function PopularExercises() {
         <div className="h-28 animate-pulse rounded-xl border bg-muted/50" />
       ) : progress.length === 0 ? (
         <div className="pj-card p-4">
-          <p className="text-sm text-muted-foreground">No logged Exercises yet.</p>
+          <p className="text-sm text-muted-foreground">{m.homeNoLoggedExercises()}</p>
         </div>
       ) : (
         <ul className="pj-card divide-y divide-border/70 overflow-hidden">

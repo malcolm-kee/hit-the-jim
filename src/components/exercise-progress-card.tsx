@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { ChevronRight } from 'lucide-react';
 
 import { JimExerciseAvatar } from '#/components/jim-exercise-avatar.tsx';
+import { m } from '#/paraglide/messages.js';
 import type { ExerciseProgress } from '#/repositories/progress-repository.ts';
 
 import { Sparkline } from './progress-chart.tsx';
@@ -34,27 +35,21 @@ export function ExerciseProgressCard({
       <JimExerciseAvatar exercise={progress.exercise ?? { id: progress.exerciseId }} />
       <div className="min-w-0 flex-1">
         <h3 className="truncate text-[14px] font-extrabold text-foreground">
-          {progress.exercise?.name ?? 'Unknown exercise'}
+          {progress.exercise?.name ?? m.commonUnknownExercise()}
         </h3>
         <p className="mt-0.5 text-[17px] leading-tight font-extrabold text-primary tabular-nums">
           {latest.bestSet.weight} {latest.workout.unit} × {latest.bestSet.reps}
         </p>
         <p className="mt-0.5 text-xs font-semibold text-muted-foreground tabular-nums">
           {latest.workout.date}
-          {showWorkoutCount && ` · ${plural(workoutCount, 'workout')}`}
+          {showWorkoutCount && ` · ${m.trainingWorkoutCount({ count: workoutCount })}`}
         </p>
         {series.length === 1 && (
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            Log this exercise again to see a trend.
-          </p>
+          <p className="mt-1.5 text-xs text-muted-foreground">{m.progressLogAgainForTrend()}</p>
         )}
       </div>
       {series.length >= 2 && <Sparkline points={series} unit={unit} />}
       <ChevronRight className="size-4 shrink-0 text-foreground" />
     </Link>
   );
-}
-
-function plural(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? '' : 's'}`;
 }

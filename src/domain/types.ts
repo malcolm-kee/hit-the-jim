@@ -89,6 +89,12 @@ export interface Exercise {
   name: string;
   category?: Category;
   /**
+   * Optional search-only aliases (regional names, Traditional Chinese, English
+   * names, or common acronyms like `RDL` / `OHP`) shipped with Built-in Exercises.
+   * Read-only metadata used by `filterCatalog`; never persisted to IndexedDB.
+   */
+  searchAliases?: readonly string[];
+  /**
    * Curated how-to links shipped with a Built-in Exercise. Read-only:
    * merged for display under the user's own ExercisePreference.references, never
    * mutated. Custom Exercises don't ship References (the field stays absent).

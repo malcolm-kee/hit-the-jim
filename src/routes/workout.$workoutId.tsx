@@ -63,6 +63,8 @@ import {
   referenceInputSchema,
   setInputSchema,
 } from '#/domain/validation.ts';
+import { compareLocalizedStrings, getCategoryLabel } from '#/lib/locale.ts';
+import { m } from '#/paraglide/messages.js';
 import {
   DuplicateExerciseNameError,
   exerciseRepository,
@@ -111,15 +113,17 @@ function WorkoutScreen() {
   const [blocksParent] = useAutoAnimate();
 
   if (view === 'loading') {
-    return <main className="mx-auto max-w-md px-5 py-10 text-muted-foreground">Loading…</main>;
+    return (
+      <main className="mx-auto max-w-md px-5 py-10 text-muted-foreground">{m.commonLoading()}</main>
+    );
   }
 
   if (!view) {
     return (
       <main className="mx-auto flex max-w-md flex-col gap-4 px-5 py-10">
-        <p className="text-muted-foreground">Workout not found.</p>
+        <p className="text-muted-foreground">{m.workoutNotFound()}</p>
         <Link to="/" className="text-primary underline-offset-4 hover:underline">
-          Back to home
+          {m.navBackToHome()}
         </Link>
       </main>
     );
@@ -167,7 +171,7 @@ function WorkoutScreen() {
         <Link
           to="/"
           viewTransition
-          aria-label="Back to home"
+          aria-label={m.navBackToHome()}
           className="inline-flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-accent"
         >
           <ArrowLeft className="size-5" />
@@ -176,7 +180,7 @@ function WorkoutScreen() {
           {editing ? (
             <Input
               type="date"
-              aria-label="Workout date"
+              aria-label={m.workoutDateAria()}
               value={workout.date}
               onChange={(e) => {
                 if (e.target.value)
@@ -188,13 +192,14 @@ function WorkoutScreen() {
             <p className="font-extrabold tabular-nums">{workout.date}</p>
           )}
           <p className="text-xs font-bold tracking-wide text-primary uppercase">
-            {workout.unit}
-            {finished ? ' · finished' : ' · in progress'}
+            {finished
+              ? m.workoutStatusFinished({ unit: workout.unit })
+              : m.workoutStatusInProgress({ unit: workout.unit })}
           </p>
         </div>
         {editing ? (
           <Button size="sm" variant="secondary" onClick={() => setEditing(false)}>
-            Done
+            {m.commonDone()}
           </Button>
         ) : (
           <div className="flex shrink-0 items-center gap-1.5">
@@ -204,13 +209,13 @@ function WorkoutScreen() {
               </span>
             ) : (
               <Button size="sm" className="pj-btn-tactile font-bold" onClick={handleFinish}>
-                Finish
+                {m.workoutFinish()}
               </Button>
             )}
             <Button
               size="icon-sm"
               variant="outline"
-              aria-label="Edit workout"
+              aria-label={m.workoutEditAria()}
               className="border-2 border-[var(--pj-ink)] bg-card"
               onClick={() => setEditing(true)}
             >
@@ -227,7 +232,7 @@ function WorkoutScreen() {
         ) : null
       ) : (
         <Textarea
-          placeholder="Session note (optional)"
+          placeholder={m.workoutNotePlaceholder()}
           defaultValue={workout.note ?? ''}
           onBlur={(e) => void workoutRepository.updateWorkoutNote(workoutId, e.target.value)}
           className="bg-card/80"
@@ -255,23 +260,21 @@ function WorkoutScreen() {
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button variant="destructive" size="lg">
-              <Trash2 /> Delete workout
+              <Trash2 /> {m.workoutDeleteButton()}
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete this workout?</AlertDialogTitle>
-              <AlertDialogDescription>
-                It will be removed from your history. This can&rsquo;t be undone here.
-              </AlertDialogDescription>
+              <AlertDialogTitle>{m.workoutDeleteDialogTitle()}</AlertDialogTitle>
+              <AlertDialogDescription>{m.workoutDeleteDialogDescription()}</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel>{m.commonCancel()}</AlertDialogCancel>
               <AlertDialogAction
                 onClick={handleDelete}
                 className="bg-destructive text-white hover:bg-destructive/90"
               >
-                Delete
+                {m.commonDelete()}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -359,19 +362,21 @@ function BlockCard({
                   {block.exercise.name}
                 </Link>
               ) : (
-                (block.exercise?.name ?? 'Unknown exercise')
+                (block.exercise?.name ?? m.commonUnknownExercise())
               )}
             </h2>
             {block.done && (
               <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--pj-teal-soft)] px-2 py-0.5 text-xs font-bold text-primary">
-                <Check className="size-3.5" /> Done
+                <Check className="size-3.5" /> {m.commonDone()}
               </span>
             )}
             {block.done ? (
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label={expanded ? 'Collapse exercise' : 'Expand exercise'}
+                aria-label={
+                  expanded ? m.workoutCollapseExerciseAria() : m.workoutExpandExerciseAria()
+                }
                 aria-expanded={expanded}
                 onClick={() => setExpanded((open) => !open)}
               >
@@ -385,7 +390,7 @@ function BlockCard({
                   className="pj-btn-tactile h-7 bg-background px-2.5 text-xs font-extrabold"
                   onClick={() => void handleDone()}
                 >
-                  <Check /> Done
+                  <Check /> {m.commonDone()}
                 </Button>
               )
             )}
@@ -394,7 +399,7 @@ function BlockCard({
                 <Button
                   size="icon-xs"
                   variant="ghost"
-                  aria-label="Move exercise up"
+                  aria-label={m.workoutMoveExerciseUpAria()}
                   disabled={!canMoveUp}
                   onClick={() => void workoutRepository.moveBlock(block.block.id, 'up')}
                 >
@@ -403,7 +408,7 @@ function BlockCard({
                 <Button
                   size="icon-xs"
                   variant="ghost"
-                  aria-label="Move exercise down"
+                  aria-label={m.workoutMoveExerciseDownAria()}
                   disabled={!canMoveDown}
                   onClick={() => void workoutRepository.moveBlock(block.block.id, 'down')}
                 >
@@ -412,7 +417,7 @@ function BlockCard({
                 <Button
                   size="icon-xs"
                   variant="ghost"
-                  aria-label="Remove exercise"
+                  aria-label={m.workoutRemoveExerciseAria()}
                   className="text-destructive hover:text-destructive"
                   onClick={() => void workoutRepository.removeBlock(block.block.id)}
                 >
@@ -435,7 +440,7 @@ function BlockCard({
 
           {showAppend && previousPerformance && previousPerformance.length > 0 && (
             <p className="text-xs font-medium text-muted-foreground">
-              Last time:{' '}
+              {m.workoutLastTime()}{' '}
               <span className="font-bold text-foreground tabular-nums">
                 {formatSetSummary(previousPerformance, unit)}
               </span>
@@ -443,7 +448,7 @@ function BlockCard({
           )}
 
           {block.sets.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No sets yet.</p>
+            <p className="text-sm text-muted-foreground">{m.workoutNoSetsYet()}</p>
           ) : (
             <ol ref={setsParent} className="flex flex-col gap-1.5">
               {block.sets.map((set, i) =>
@@ -511,16 +516,14 @@ function BlockReferences({ exerciseId }: { exerciseId: string }) {
         className="flex items-center gap-1.5 self-start text-xs text-muted-foreground hover:text-foreground"
       >
         <Link2 className="size-3.5" />
-        References{count > 0 ? ` (${count})` : ''}
+        {count > 0 ? m.workoutReferencesCount({ count }) : m.workoutReferences()}
         {open ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
       </button>
 
       {open && (
         <div className="flex flex-col gap-2 rounded-md border bg-muted/20 p-3">
           {count === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              No references yet. Add a how-to link to remember your form.
-            </p>
+            <p className="text-xs text-muted-foreground">{m.workoutReferencesEmpty()}</p>
           ) : (
             <ul className="flex flex-col gap-1.5">
               {references!.map((ref) => (
@@ -541,7 +544,7 @@ function BlockReferences({ exerciseId }: { exerciseId: string }) {
                     <Button
                       size="icon-xs"
                       variant="ghost"
-                      aria-label={`Remove reference ${ref.label ?? ref.url}`}
+                      aria-label={m.workoutReferenceRemoveAria({ label: ref.label ?? ref.url })}
                       className="text-muted-foreground hover:text-destructive"
                       onClick={() => void exerciseRepository.removeReference(exerciseId, ref.id)}
                     >
@@ -570,7 +573,7 @@ function AddReferenceForm({ exerciseId }: { exerciseId: string }) {
     e.preventDefault();
     const parsed = referenceInputSchema.safeParse({ url, label });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? 'Enter a valid http(s) link');
+      setError(parsed.error.issues[0]?.message ?? m.validationUrlInvalid());
       return;
     }
     setError(null);
@@ -584,8 +587,8 @@ function AddReferenceForm({ exerciseId }: { exerciseId: string }) {
       <Input
         type="url"
         inputMode="url"
-        aria-label="Reference link"
-        placeholder="https://… (how-to link)"
+        aria-label={m.workoutReferenceUrlAria()}
+        placeholder={m.workoutReferenceUrlPlaceholder()}
         value={url}
         onChange={(e) => {
           setUrl(e.target.value);
@@ -595,14 +598,14 @@ function AddReferenceForm({ exerciseId }: { exerciseId: string }) {
       />
       <div className="flex items-center gap-2">
         <Input
-          aria-label="Reference label (optional)"
-          placeholder="Label (optional)"
+          aria-label={m.workoutReferenceLabelAria()}
+          placeholder={m.workoutReferenceLabelPlaceholder()}
           value={label}
           onChange={(e) => setLabel(e.target.value)}
           className="h-8 flex-1"
         />
         <Button type="submit" size="sm" variant="secondary">
-          <Plus /> Add
+          <Plus /> {m.commonAdd()}
         </Button>
       </div>
       {error && <p className="text-xs text-destructive">{error}</p>}
@@ -646,7 +649,7 @@ function EditableSetRow({
         inputMode="decimal"
         step="any"
         min="0"
-        aria-label="Weight"
+        aria-label={m.workoutWeightLabel()}
         value={weight}
         onChange={(e) => setWeight(e.target.value)}
         onBlur={commit}
@@ -658,7 +661,7 @@ function EditableSetRow({
         inputMode="numeric"
         step="1"
         min="0"
-        aria-label="Reps"
+        aria-label={m.workoutRepsLabel()}
         value={reps}
         onChange={(e) => setReps(e.target.value)}
         onBlur={commit}
@@ -667,7 +670,7 @@ function EditableSetRow({
       <Button
         size="icon-xs"
         variant="ghost"
-        aria-label="Move set up"
+        aria-label={m.workoutMoveSetUpAria()}
         disabled={!canMoveUp}
         onClick={() => void workoutRepository.moveSet(set.id, 'up')}
       >
@@ -676,7 +679,7 @@ function EditableSetRow({
       <Button
         size="icon-xs"
         variant="ghost"
-        aria-label="Move set down"
+        aria-label={m.workoutMoveSetDownAria()}
         disabled={!canMoveDown}
         onClick={() => void workoutRepository.moveSet(set.id, 'down')}
       >
@@ -685,7 +688,7 @@ function EditableSetRow({
       <Button
         size="icon-xs"
         variant="ghost"
-        aria-label="Remove set"
+        aria-label={m.workoutRemoveSetAria()}
         className="text-destructive hover:text-destructive"
         onClick={() => void workoutRepository.removeSet(set.id)}
       >
@@ -714,7 +717,7 @@ function SetEntry({
     e.preventDefault();
     const parsed = setInputSchema.safeParse({ weight: Number(weight), reps: Number(reps) });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? 'Enter a valid weight and reps');
+      setError(parsed.error.issues[0]?.message ?? m.validationSetInvalidFallback());
       return;
     }
     setError(null);
@@ -731,7 +734,7 @@ function SetEntry({
             htmlFor={`${blockId}-weight`}
             className="text-[11px] font-extrabold tracking-wide text-muted-foreground uppercase"
           >
-            Weight
+            {m.workoutWeightLabel()}
           </Label>
           <Input
             id={`${blockId}-weight`}
@@ -750,7 +753,7 @@ function SetEntry({
             htmlFor={`${blockId}-reps`}
             className="text-[11px] font-extrabold tracking-wide text-muted-foreground uppercase"
           >
-            Reps
+            {m.workoutRepsLabel()}
           </Label>
           <Input
             id={`${blockId}-reps`}
@@ -765,7 +768,7 @@ function SetEntry({
           />
         </div>
         <Button type="submit" className="pj-btn-coral h-10 rounded-lg px-3.5 font-extrabold">
-          <Plus /> Add set
+          <Plus /> {m.workoutAddSet()}
         </Button>
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
@@ -785,7 +788,7 @@ function AddExercise({
   if (!picking) {
     return (
       <Button variant="outline" size="lg" onClick={() => setPicking(true)}>
-        <Plus /> Add exercise
+        <Plus /> {m.workoutAddExercise()}
       </Button>
     );
   }
@@ -819,7 +822,7 @@ function sortByLastSelected(
     const bLast = lastSelectedAt.get(b.exercise.id) ?? 0;
     if (aLast !== bLast) return bLast - aLast;
     if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-    return a.exercise.name.localeCompare(b.exercise.name);
+    return compareLocalizedStrings(a.exercise.name, b.exercise.name);
   });
 }
 
@@ -861,10 +864,10 @@ function ExercisePicker({
     <section className="flex flex-col gap-2 rounded-lg border p-2">
       <div className="flex items-center justify-between px-2 py-1">
         <span className="text-sm font-medium">
-          {creatingInitial === null ? 'Pick an exercise' : 'New exercise'}
+          {creatingInitial === null ? m.workoutPickExerciseTitle() : m.workoutNewExerciseTitle()}
         </span>
         <Button variant="ghost" size="sm" onClick={onClose}>
-          Cancel
+          {m.commonCancel()}
         </Button>
       </div>
 
@@ -876,13 +879,13 @@ function ExercisePicker({
           onCancel={() => setCreatingInitial(null)}
         />
       ) : items === undefined ? (
-        <p className="px-3 py-6 text-center text-sm text-muted-foreground">Loading…</p>
+        <p className="px-3 py-6 text-center text-sm text-muted-foreground">{m.commonLoading()}</p>
       ) : (
         <>
           <Input
             type="search"
-            aria-label="Search all exercises"
-            placeholder="Search all exercises…"
+            aria-label={m.workoutSearchExercisesAria()}
+            placeholder={m.workoutSearchExercisesPlaceholder()}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -892,7 +895,7 @@ function ExercisePicker({
             {CATEGORIES.map((c) => (
               <CategoryChip
                 key={c}
-                label={c}
+                category={c}
                 active={category === c}
                 // Tapping the active chip toggles back to "All".
                 onClick={() => setCategory((cur) => (cur === c ? null : c))}
@@ -902,9 +905,7 @@ function ExercisePicker({
           <div className="flex max-h-72 flex-col gap-1 overflow-y-auto">
             {visible.length === 0 ? (
               <p className="px-3 py-6 text-center text-sm text-muted-foreground">
-                {browsing
-                  ? 'No exercises match.'
-                  : 'No recent or pinned exercises yet — search or tap a category to browse, or add your own.'}
+                {browsing ? m.workoutNoExercisesMatch() : m.workoutNoPinnedExercises()}
               </p>
             ) : (
               <ul className="flex flex-col gap-1">
@@ -919,8 +920,8 @@ function ExercisePicker({
                       {/* The per-row category label is redundant once a chip filters
                           to one category, so show it only in the "All" view. */}
                       {category === null && it.exercise.category && (
-                        <span className="text-xs text-muted-foreground capitalize">
-                          {it.exercise.category}
+                        <span className="text-xs text-muted-foreground">
+                          {getCategoryLabel(it.exercise.category)}
                         </span>
                       )}
                     </button>
@@ -928,7 +929,9 @@ function ExercisePicker({
                       size="icon-sm"
                       variant="ghost"
                       aria-label={
-                        it.pinned ? `Unpin ${it.exercise.name}` : `Pin ${it.exercise.name}`
+                        it.pinned
+                          ? m.workoutUnpinExerciseAria({ name: it.exercise.name })
+                          : m.workoutPinExerciseAria({ name: it.exercise.name })
                       }
                       aria-pressed={it.pinned}
                       className={it.pinned ? 'text-primary' : 'text-muted-foreground'}
@@ -950,7 +953,7 @@ function ExercisePicker({
                   onClick={() => setCreatingInitial(query.trim())}
                   className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-primary hover:bg-accent"
                 >
-                  <Plus className="size-4" /> Create “{query.trim()}”
+                  <Plus className="size-4" /> {m.workoutCreateQuery({ name: query.trim() })}
                 </button>
               )
             ) : (
@@ -959,7 +962,7 @@ function ExercisePicker({
                 onClick={() => setCreatingInitial('')}
                 className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-primary hover:bg-accent"
               >
-                <Plus className="size-4" /> New exercise
+                <Plus className="size-4" /> {m.workoutNewExerciseTitle()}
               </button>
             )}
           </div>
@@ -971,11 +974,11 @@ function ExercisePicker({
 
 /** A single category filter chip for the picker's browse row. */
 function CategoryChip({
-  label,
+  category,
   active,
   onClick,
 }: {
-  label: Category;
+  category: Category;
   active: boolean;
   onClick: () => void;
 }) {
@@ -984,14 +987,14 @@ function CategoryChip({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs capitalize transition-colors ${
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors ${
         active
           ? 'border-primary bg-primary text-primary-foreground'
           : 'text-muted-foreground hover:bg-accent'
       }`}
     >
-      <CategoryIcon category={label} className="size-4.5" />
-      {label}
+      <CategoryIcon category={category} className="size-4.5" />
+      {getCategoryLabel(category)}
     </button>
   );
 }
@@ -1023,7 +1026,7 @@ function CreateCustomExercise({
     e.preventDefault();
     const parsed = customExerciseInputSchema.safeParse({ name, category: category || undefined });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? 'Enter a name');
+      setError(parsed.error.issues[0]?.message ?? m.validationNameFallback());
       return;
     }
     try {
@@ -1041,10 +1044,10 @@ function CreateCustomExercise({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3 p-1">
       <div className="flex flex-col gap-1">
-        <Label htmlFor="custom-name">Name</Label>
+        <Label htmlFor="custom-name">{m.workoutCustomNameLabel()}</Label>
         <Input
           id="custom-name"
-          placeholder="e.g. Hack Squat"
+          placeholder={m.workoutCustomNamePlaceholder()}
           value={name}
           onChange={(e) => {
             setName(e.target.value);
@@ -1053,7 +1056,7 @@ function CreateCustomExercise({
         />
       </div>
       <div className="flex flex-col gap-1">
-        <Label htmlFor="custom-category">Category (optional)</Label>
+        <Label htmlFor="custom-category">{m.workoutCustomCategoryLabel()}</Label>
         <Select
           value={category || 'none'}
           onValueChange={(v) => setCategory(v === 'none' ? '' : (v as Category))}
@@ -1062,10 +1065,10 @@ function CreateCustomExercise({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="none">No category</SelectItem>
+            <SelectItem value="none">{m.workoutCustomNoCategory()}</SelectItem>
             {CATEGORIES.map((c) => (
-              <SelectItem key={c} value={c} className="capitalize">
-                {c}
+              <SelectItem key={c} value={c}>
+                {getCategoryLabel(c)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -1074,10 +1077,10 @@ function CreateCustomExercise({
       {error && <p className="text-sm text-destructive">{error}</p>}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-          Back
+          {m.commonBack()}
         </Button>
         <Button type="submit" size="sm">
-          <Plus /> Create &amp; add
+          <Plus /> {m.workoutCustomCreateAndAdd()}
         </Button>
       </div>
     </form>
@@ -1095,7 +1098,7 @@ function ArchiveCustomButton({ exercise }: { exercise: Exercise }) {
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label={`Archive ${exercise.name}`}
+          aria-label={m.workoutArchiveExerciseAria({ name: exercise.name })}
           className="text-muted-foreground hover:text-destructive"
         >
           <Trash2 />
@@ -1103,18 +1106,18 @@ function ArchiveCustomButton({ exercise }: { exercise: Exercise }) {
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Archive “{exercise.name}”?</AlertDialogTitle>
-          <AlertDialogDescription>
-            It will disappear from the picker. Past workouts keep it.
-          </AlertDialogDescription>
+          <AlertDialogTitle>
+            {m.workoutArchiveDialogTitle({ name: exercise.name })}
+          </AlertDialogTitle>
+          <AlertDialogDescription>{m.workoutArchiveDialogDescription()}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel>{m.commonCancel()}</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => void exerciseRepository.archiveCustomExercise(exercise.id)}
             className="bg-destructive text-white hover:bg-destructive/90"
           >
-            Archive
+            {m.commonArchive()}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

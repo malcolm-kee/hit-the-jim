@@ -12,6 +12,7 @@ import {
 } from '#/domain/jim-surprises.ts';
 import { usePrefersReducedMotion } from '#/lib/use-prefers-reduced-motion.ts';
 import { cn } from '#/lib/utils.ts';
+import { m } from '#/paraglide/messages.js';
 
 export interface JimSurpriseModalProps {
   surprise: JimSurprise | null;
@@ -189,14 +190,14 @@ export function JimSurpriseModal({ surprise, onAccept, onClose }: JimSurpriseMod
           )}
         >
           <DialogPrimitive.Close
-            aria-label="Close surprise"
+            aria-label={m.surpriseModalCloseAria()}
             className="absolute top-3 right-3 z-20 inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             <X className="size-4" />
           </DialogPrimitive.Close>
 
           <span className="font-pixel rounded-full border-2 border-[var(--pj-ink)] bg-[var(--pj-teal-soft)] px-3 py-1 text-[9px] tracking-wide text-[var(--pj-teal)] uppercase shadow-[0_2px_0_var(--pj-ink)]">
-            Workout done!
+            {m.surpriseModalBadge()}
           </span>
 
           <div

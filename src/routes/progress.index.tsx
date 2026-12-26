@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft } from 'lucide-react';
 
 import { ExerciseProgressCard } from '#/components/exercise-progress-card.tsx';
+import { m } from '#/paraglide/messages.js';
 import { progressRepository } from '#/repositories/progress-repository.ts';
 
 export const Route = createFileRoute('/progress/')({ component: ProgressScreen });
@@ -19,30 +20,26 @@ function ProgressScreen() {
       <header className="flex items-center gap-3">
         <Link
           to="/"
-          aria-label="Back to home"
+          aria-label={m.navBackToHome()}
           className="inline-flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-accent"
         >
           <ArrowLeft className="size-5" />
         </Link>
         <div>
-          <h1 className="font-pixel text-sm leading-snug text-foreground">Exercise progress</h1>
-          <p className="mt-0.5 text-xs font-medium text-muted-foreground">
-            Best logged Set in each finished Workout.
-          </p>
+          <h1 className="font-pixel text-sm leading-snug text-foreground">{m.progressTitle()}</h1>
+          <p className="mt-0.5 text-xs font-medium text-muted-foreground">{m.progressSubtitle()}</p>
         </div>
       </header>
 
       {progress === 'loading' ? (
-        <div className="flex flex-col gap-3" aria-label="Loading exercise progress">
+        <div className="flex flex-col gap-3" aria-label={m.progressLoadingAria()}>
           <div className="h-28 animate-pulse rounded-xl border bg-muted/50" />
           <div className="h-28 animate-pulse rounded-xl border bg-muted/50" />
         </div>
       ) : progress.length === 0 ? (
         <section className="pj-card p-5">
-          <h2 className="font-extrabold">No exercise progress yet</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Finish a workout with at least one logged Set to start your Exercise history.
-          </p>
+          <h2 className="font-extrabold">{m.progressEmptyTitle()}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{m.progressEmptyDescription()}</p>
         </section>
       ) : (
         <ul className="pj-card divide-y divide-border/70 overflow-hidden">

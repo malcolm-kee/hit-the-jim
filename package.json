@@ -7,10 +7,13 @@
   },
   "scripts": {
     "dev": "vite dev --port 3000",
+    "dev:zh": "VITE_LOCALE=zh vite dev --port 3000",
+    "i18n:compile": "paraglide-js compile --project ./project.inlang",
     "generate:icons": "node scripts/generate-icons.mjs",
     "generate:splash": "node scripts/generate-splash-screens.mjs",
     "generate-routes": "tsr generate",
     "build": "vite build && node scripts/build-sw.mjs",
+    "build:zh": "VITE_LOCALE=zh vite build && node scripts/build-sw.mjs",
     "build:sw": "node scripts/build-sw.mjs",
     "preview": "vite preview",
     "test": "vitest run",
@@ -50,6 +53,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@inlang/paraglide-js": "^3.5.1",
     "@netlify/vite-plugin-tanstack-start": "^1.4.0",
     "@storybook/react-vite": "^11.1.0",
     "@tailwindcss/typography": "^0.5.16",

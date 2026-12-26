@@ -24,6 +24,8 @@ import {
   type ExportDeliveryOutcome,
   readBackupFile,
 } from '#/lib/backup-transfer.ts';
+import { getIntlLocale } from '#/lib/locale.ts';
+import { m } from '#/paraglide/messages.js';
 import { backupRepository, type BackupRepository } from '#/repositories/backup-repository.ts';
 
 interface PendingImport {
@@ -48,17 +50,13 @@ const STATUS_CLEAR_MS = 4000;
 function formatExportedAt(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(getIntlLocale(), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
   }).format(date);
-}
-
-function pluralize(count: number, singular: string, plural = `${singular}s`): string {
-  return `${count} ${count === 1 ? singular : plural}`;
 }
 
 export function DataBackupControls({
@@ -103,12 +101,12 @@ export function DataBackupControls({
       const backup = await repository.exportBackup();
       const outcome = await onDeliverBackup(backup);
       if (outcome === 'shared') {
-        showStatus({ kind: 'info', text: 'Backup exported.' });
+        showStatus({ kind: 'info', text: m.backupStatusExported() });
       } else if (outcome === 'downloaded') {
-        showStatus({ kind: 'info', text: 'Backup downloaded.' });
+        showStatus({ kind: 'info', text: m.backupStatusDownloaded() });
       }
     } catch {
-      showStatus({ kind: 'error', text: 'Could not export backup.' });
+      showStatus({ kind: 'error', text: m.backupStatusExportError() });
     } finally {
       setExporting(false);
     }
@@ -137,9 +135,7 @@ export function DataBackupControls({
       });
     } catch (error) {
       const message =
-        error instanceof BackupValidationError
-          ? error.message
-          : 'Could not read the selected backup file.';
+        error instanceof BackupValidationError ? error.message : m.backupStatusReadError();
       showStatus({ kind: 'error', text: message });
     }
   }
@@ -151,13 +147,11 @@ export function DataBackupControls({
     try {
       await repository.importBackup(pendingImport.backup);
       setPendingImport(null);
-      showStatus({ kind: 'info', text: 'Backup imported.' });
+      showStatus({ kind: 'info', text: m.backupStatusImported() });
     } catch (error) {
       setPendingImport(null);
       const message =
-        error instanceof BackupValidationError
-          ? error.message
-          : 'Could not import backup. Your existing data was not changed.';
+        error instanceof BackupValidationError ? error.message : m.backupStatusImportError();
       showStatus({ kind: 'error', text: message });
     } finally {
       setImporting(false);
@@ -178,7 +172,7 @@ export function DataBackupControls({
           className="h-8 px-2.5 text-xs font-medium text-muted-foreground/75 hover:bg-transparent hover:text-foreground"
         >
           <Download className="size-3" />
-          {exporting ? 'Exporting…' : 'Export data'}
+          {exporting ? m.backupExporting() : m.backupExportButton()}
         </Button>
 
         <span aria-hidden="true" className="text-xs text-border">
@@ -194,14 +188,14 @@ export function DataBackupControls({
           className="h-8 px-2.5 text-xs font-medium text-muted-foreground/75 hover:bg-transparent hover:text-foreground"
         >
           <Upload className="size-3" />
-          Import data
+          {m.backupImportButton()}
         </Button>
 
         <input
           ref={fileInputRef}
           type="file"
           accept=".json,application/json"
-          aria-label="Import backup file"
+          aria-label={m.backupImportFileAria()}
           className="hidden"
           onChange={handleFileChange}
         />
@@ -229,35 +223,37 @@ export function DataBackupControls({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Import backup?</AlertDialogTitle>
+            <AlertDialogTitle>{m.backupImportDialogTitle()}</AlertDialogTitle>
             <AlertDialogDescription>
               {pendingImport?.hasExistingData
-                ? 'This will replace all existing workouts, custom exercises, and preferences on this device.'
-                : 'This will restore your workouts, custom exercises, and preferences to this device.'}
+                ? m.backupImportReplaceDescription()
+                : m.backupImportRestoreDescription()}
             </AlertDialogDescription>
           </AlertDialogHeader>
 
           {pendingImport ? (
             <div className="rounded-lg border bg-muted/50 px-3.5 py-2.5 text-xs text-foreground">
               <p className="font-medium text-muted-foreground">
-                Exported {formatExportedAt(pendingImport.summary.exportedAt)}
+                {m.backupExportedAt({
+                  date: formatExportedAt(pendingImport.summary.exportedAt),
+                })}
               </p>
               <p className="mt-1 tabular-nums">
-                {pluralize(pendingImport.summary.workoutCount, 'workout')}
+                {m.trainingWorkoutCount({ count: pendingImport.summary.workoutCount })}
                 {pendingImport.summary.inProgressWorkoutCount > 0
-                  ? ` (${pendingImport.summary.inProgressWorkoutCount} in progress)`
+                  ? ` ${m.backupInProgressCount({ count: pendingImport.summary.inProgressWorkoutCount })}`
                   : ''}
                 {' · '}
-                {pluralize(pendingImport.summary.setCount, 'set')}
+                {m.countSets({ count: pendingImport.summary.setCount })}
                 {pendingImport.summary.customExerciseCount > 0
-                  ? ` · ${pluralize(pendingImport.summary.customExerciseCount, 'custom exercise')}`
+                  ? ` · ${m.countCustomExercises({ count: pendingImport.summary.customExerciseCount })}`
                   : ''}
               </p>
             </div>
           ) : null}
 
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={importing}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={importing}>{m.commonCancel()}</AlertDialogCancel>
             <AlertDialogAction
               disabled={importing}
               onClick={handleConfirmImport}
@@ -268,10 +264,10 @@ export function DataBackupControls({
               }
             >
               {importing
-                ? 'Importing…'
+                ? m.backupImporting()
                 : pendingImport?.hasExistingData
-                  ? 'Replace & import'
-                  : 'Import backup'}
+                  ? m.backupReplaceAndImport()
+                  : m.backupConfirmImport()}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

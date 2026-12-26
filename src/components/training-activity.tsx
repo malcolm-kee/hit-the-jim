@@ -3,6 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 
 import type { TrainingActivityWeek } from '#/domain/training-activity.ts';
 import { formatWorkoutCount } from '#/domain/training-activity.ts';
+import { getIntlLocale } from '#/lib/locale.ts';
+import { m } from '#/paraglide/messages.js';
 import { workoutRepository } from '#/repositories/workout-repository.ts';
 
 const MAX_VISIBLE_SEGMENTS = 7;
@@ -12,18 +14,22 @@ const CAT_FOOD_CAN_CURRENT_SRC = '/jim/cat-food-can-current.webp';
 const CAT_FOOD_CAN_WIDTH = 24;
 const CAT_FOOD_CAN_HEIGHT = 15;
 
-const shortDateFormatter = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  timeZone: 'UTC',
-});
+function formatShortDate(date: Date): string {
+  return new Intl.DateTimeFormat(getIntlLocale(), {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
+}
 
-const accessibleDateFormatter = new Intl.DateTimeFormat(undefined, {
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-  timeZone: 'UTC',
-});
+function formatAccessibleDate(date: Date): string {
+  return new Intl.DateTimeFormat(getIntlLocale(), {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
+}
 
 export function TrainingActivity() {
   const activity = useLiveQuery(
@@ -36,7 +42,7 @@ export function TrainingActivity() {
     return (
       <section aria-labelledby="training-activity-title" className="flex flex-col gap-2.5">
         <h2 id="training-activity-title" className="font-pixel text-xs text-foreground">
-          Training activity
+          {m.trainingActivityTitle()}
         </h2>
         <div className="h-44 animate-pulse rounded-xl border bg-muted/50" />
       </section>
@@ -49,33 +55,35 @@ export function TrainingActivity() {
     <section aria-labelledby="training-activity-title" className="flex flex-col gap-2.5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="training-activity-title" className="font-pixel text-xs text-foreground">
-          Training activity
+          {m.trainingActivityTitle()}
         </h2>
         <Link
           to="/history"
           className="text-xs font-bold text-primary underline-offset-4 hover:underline"
         >
-          History →
+          {m.trainingActivityHistoryLink()}
         </Link>
       </div>
 
       <Link
         to="/history"
-        aria-label="View workout history"
+        aria-label={m.trainingActivityViewHistoryAria()}
         className="pj-card block p-3.5 transition-colors hover:bg-accent/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       >
         <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
           <p className="text-sm font-extrabold text-foreground tabular-nums">
-            {formatWorkoutCount(activity.currentWeekCount)} this week
+            {m.trainingActivityThisWeek({
+              countLabel: formatWorkoutCount(activity.currentWeekCount),
+            })}
           </p>
           <p className="shrink-0 text-xs font-semibold text-muted-foreground tabular-nums">
-            {activity.lastFourWeeksCount} in the last 4 weeks
+            {m.trainingActivityLastFourWeeks({ count: activity.lastFourWeeksCount })}
           </p>
         </div>
 
         <div
           className="mt-4 grid min-h-[104px] grid-cols-8 items-end gap-1"
-          aria-label="Finished workouts over the last 8 calendar weeks"
+          aria-label={m.trainingActivityChartAria()}
         >
           {activity.weeks.map((week) => (
             <ActivityBar key={week.weekStart} week={week} />
@@ -83,9 +91,7 @@ export function TrainingActivity() {
         </div>
 
         {!hasActivity && (
-          <p className="mt-3 text-xs text-muted-foreground">
-            No finished workouts in the last 8 weeks.
-          </p>
+          <p className="mt-3 text-xs text-muted-foreground">{m.trainingActivityEmpty()}</p>
         )}
       </Link>
     </section>
@@ -96,7 +102,11 @@ export function ActivityBar({ week }: { week: TrainingActivityWeek }) {
   const segmentCount = Math.min(week.workoutCount, MAX_VISIBLE_SEGMENTS);
   const startDate = calendarDate(week.weekStart);
   const endDate = calendarDate(week.weekEnd);
-  const accessibleLabel = `Week of ${accessibleDateFormatter.format(startDate)} to ${accessibleDateFormatter.format(endDate)}: ${formatWorkoutCount(week.workoutCount)}`;
+  const accessibleLabel = m.trainingActivityWeekAria({
+    startDate: formatAccessibleDate(startDate),
+    endDate: formatAccessibleDate(endDate),
+    countLabel: formatWorkoutCount(week.workoutCount),
+  });
 
   return (
     <div
@@ -145,7 +155,7 @@ export function ActivityBar({ week }: { week: TrainingActivityWeek }) {
           week.isCurrent ? 'font-extrabold text-primary' : 'font-semibold text-muted-foreground'
         }`}
       >
-        {shortDateFormatter.format(startDate)}
+        {formatShortDate(startDate)}
       </span>
     </div>
   );

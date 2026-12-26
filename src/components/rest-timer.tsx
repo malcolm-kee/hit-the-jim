@@ -27,6 +27,7 @@ import {
 import { playRestMilestoneChime, unlockRestTimerAudio } from '#/lib/rest-timer-audio.ts';
 import { isWakeLockSupported, useWakeLock } from '#/lib/use-wake-lock.ts';
 import { cn } from '#/lib/utils.ts';
+import { m } from '#/paraglide/messages.js';
 
 const TICK_INTERVAL_MS = 250;
 const SET_CELEBRATION_MS = 2400;
@@ -201,7 +202,10 @@ export function RestTimer({
   }
 
   return (
-    <aside aria-label="Rest timer" className="pointer-events-none fixed inset-x-0 bottom-0 z-30">
+    <aside
+      aria-label={m.restTimerAria()}
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-30"
+    >
       <div
         ref={containerRef}
         className="mx-auto max-w-md px-4 pt-14 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
@@ -213,17 +217,17 @@ export function RestTimer({
         {optionsOpen && (
           <div
             role="region"
-            aria-label="Rest timer options"
+            aria-label={m.restTimerOptionsAria()}
             className="pj-card pointer-events-auto relative z-30 mb-3 flex flex-col gap-2.5 px-4 py-3"
           >
             <label className="flex items-center justify-between gap-3 text-sm">
               <span className="flex items-center gap-2 font-medium">
                 <Volume2 className="size-4 text-muted-foreground" aria-hidden="true" />
-                3m &amp; 5m chime
+                {m.restTimerChimeLabel()}
               </span>
               <Switch
                 size="sm"
-                aria-label="3m & 5m chime"
+                aria-label={m.restTimerChimeLabel()}
                 checked={prefs.chimeEnabled}
                 onCheckedChange={handleChimeChange}
               />
@@ -233,11 +237,11 @@ export function RestTimer({
               <label className="flex items-center justify-between gap-3 text-sm">
                 <span className="flex items-center gap-2 font-medium">
                   <Sun className="size-4 text-muted-foreground" aria-hidden="true" />
-                  Keep screen on
+                  {m.restTimerWakeLockLabel()}
                 </span>
                 <Switch
                   size="sm"
-                  aria-label="Keep screen on"
+                  aria-label={m.restTimerWakeLockLabel()}
                   checked={prefs.wakeLockEnabled}
                   onCheckedChange={handleWakeLockChange}
                 />
@@ -252,7 +256,11 @@ export function RestTimer({
               pose={jimPose}
               animate={celebratingSet || running}
               align="left"
-              badge={celebratingSet && setLoggedEvent ? `SET ${setLoggedEvent.setNumber}!` : null}
+              badge={
+                celebratingSet && setLoggedEvent
+                  ? m.restTimerSetBadge({ number: setLoggedEvent.setNumber })
+                  : null
+              }
               showZzz={jimPose === 'doze' && running}
               className="[view-transition-name:jim]"
             />
@@ -313,7 +321,11 @@ export function RestTimer({
                           : 'text-muted-foreground',
                     )}
                   >
-                    {running ? 'Resting' : hasElapsed ? 'Paused' : 'Rest'}
+                    {running
+                      ? m.restTimerStateResting()
+                      : hasElapsed
+                        ? m.restTimerStatePaused()
+                        : m.restTimerStateRest()}
                   </span>
                   {milestone !== 'none' && (
                     <span
@@ -324,13 +336,13 @@ export function RestTimer({
                           : 'border-amber-700 bg-amber-200 text-amber-950 dark:border-amber-400 dark:bg-amber-900 dark:text-amber-100',
                       )}
                     >
-                      {milestone === '5m' ? '5m+' : '3m+'}
+                      {milestone === '5m' ? m.restTimerMilestone5m() : m.restTimerMilestone3m()}
                     </span>
                   )}
                 </div>
                 <output
                   role="timer"
-                  aria-label="Rest duration"
+                  aria-label={m.restTimerDurationAria()}
                   aria-live="off"
                   className={cn(
                     'block text-2xl leading-tight font-extrabold tracking-tight tabular-nums',
@@ -351,7 +363,7 @@ export function RestTimer({
                 type="button"
                 size="icon-sm"
                 variant={optionsOpen ? 'secondary' : 'ghost'}
-                aria-label="Rest timer options"
+                aria-label={m.restTimerOptionsAria()}
                 aria-expanded={optionsOpen}
                 onClick={() => setOptionsOpen((open) => !open)}
               >
@@ -361,7 +373,7 @@ export function RestTimer({
                 type="button"
                 size="icon-sm"
                 variant="ghost"
-                aria-label="Reset rest timer"
+                aria-label={m.restTimerResetAria()}
                 disabled={!hasElapsed}
                 onClick={handleReset}
               >
@@ -375,7 +387,7 @@ export function RestTimer({
                   onClick={handlePause}
                 >
                   <Pause className="size-4" />
-                  Pause
+                  {m.restTimerPause()}
                 </Button>
               ) : (
                 <Button
@@ -384,7 +396,7 @@ export function RestTimer({
                   onClick={handleStart}
                 >
                   <Play className="size-4" />
-                  {hasElapsed ? 'Resume' : 'Start'}
+                  {hasElapsed ? m.restTimerResume() : m.restTimerStart()}
                 </Button>
               )}
             </div>

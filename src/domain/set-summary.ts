@@ -1,3 +1,5 @@
+import { m } from '#/paraglide/messages.js';
+
 import type { Unit, WorkoutSet } from './types.ts';
 
 type SummarySet = Pick<WorkoutSet, 'weight' | 'reps'>;
@@ -7,7 +9,7 @@ type SummarySet = Pick<WorkoutSet, 'weight' | 'reps'>;
  * runs are summarized together while preserving the order the user logged.
  */
 export function formatSetSummary(sets: readonly SummarySet[], unit: Unit): string {
-  if (sets.length === 0) return 'No sets logged';
+  if (sets.length === 0) return m.workoutNoSetsLogged();
 
   const groups: SummarySet[][] = [];
   for (const set of sets) {

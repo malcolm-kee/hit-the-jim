@@ -1,7 +1,8 @@
 import type { JimPose } from '#/domain/jim-sprites.ts';
+import { m } from '#/paraglide/messages.js';
 
-export const DEFAULT_IDLE_SUBTITLE = 'Ready when you are.';
-export const DEFAULT_ACTIVE_SUBTITLE = 'Workout waiting for you.';
+export const DEFAULT_IDLE_SUBTITLE = m.jimSubtitleIdle();
+export const DEFAULT_ACTIVE_SUBTITLE = m.jimSubtitleActive();
 
 /** Minimum gap since the most recent finished Workout to count as a long break. */
 export const LONG_BREAK_THRESHOLD_MS = 14 * 24 * 60 * 60 * 1000;
@@ -27,11 +28,20 @@ export type JimThoughtContext =
   | 'early-morning'
   | 'late-night';
 
+const JIM_THOUGHT_GETTERS: Readonly<
+  Record<JimThoughtContext, readonly [() => string, ...(() => string)[]]>
+> = {
+  'workout-in-progress': [() => m.jimThoughtWorkoutInProgress()],
+  'long-break': [() => m.jimThoughtLongBreak()],
+  'early-morning': [() => m.jimThoughtEarlyMorning()],
+  'late-night': [() => m.jimThoughtLateNight()],
+};
+
 export const JIM_THOUGHTS: Readonly<Record<JimThoughtContext, readonly [string, ...string[]]>> = {
-  'workout-in-progress': ['I kept the bench warm.'],
-  'long-break': ["Oh good, you're here. I found a box."],
-  'early-morning': ['We could still go back to bed.'],
-  'late-night': ['Finally. My operating hours.'],
+  'workout-in-progress': [m.jimThoughtWorkoutInProgress()],
+  'long-break': [m.jimThoughtLongBreak()],
+  'early-morning': [m.jimThoughtEarlyMorning()],
+  'late-night': [m.jimThoughtLateNight()],
 };
 
 export interface LatestFinishedWorkoutInfo {
@@ -79,7 +89,7 @@ export function resolveHomeIdleJim(context: JimThoughtContext | 'default'): Home
 }
 
 export function getDefaultHomeSubtitle(hasActiveWorkout: boolean): string {
-  return hasActiveWorkout ? DEFAULT_ACTIVE_SUBTITLE : DEFAULT_IDLE_SUBTITLE;
+  return hasActiveWorkout ? m.jimSubtitleActive() : m.jimSubtitleIdle();
 }
 
 /**
@@ -131,11 +141,12 @@ export function selectHomeSubtitle(
     return { text: defaultText, context: 'default' };
   }
 
-  const lines = JIM_THOUGHTS[context];
+  const lines = JIM_THOUGHT_GETTERS[context];
   const pickRoll = lines.length > 1 ? Math.min(0.999999, Math.max(0, rng())) : 0;
   const index = Math.floor(pickRoll * lines.length);
+  const pick = lines[index] ?? lines[0];
   return {
-    text: lines[index] ?? lines[0],
+    text: pick(),
     context,
   };
 }

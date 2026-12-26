@@ -196,6 +196,22 @@ body {
   font-family: var(--font-pixel);
 }
 
+:lang(zh) {
+  --font-sans:
+    'Manrope', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', ui-sans-serif, system-ui,
+    sans-serif;
+}
+
+/* Press Start 2P covers Latin only; give CJK headings a crisp bold sans fallback
+   while keeping Latin brand text ("Hit the Jim") in the pixel font. */
+:lang(zh) .font-pixel {
+  font-family:
+    'Press Start 2P', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', ui-sans-serif,
+    system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
 .pj-card {
   background-color: var(--card);
   border: 2.5px solid var(--pj-ink);

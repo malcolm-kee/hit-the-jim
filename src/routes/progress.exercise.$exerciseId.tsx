@@ -7,6 +7,7 @@ import { JimPerch } from '#/components/jim-perch.tsx';
 import { ProgressChart } from '#/components/progress-chart.tsx';
 import { resolveExerciseJimPose } from '#/domain/jim-sprites.ts';
 import type { Unit } from '#/domain/types.ts';
+import { m } from '#/paraglide/messages.js';
 import { progressRepository } from '#/repositories/progress-repository.ts';
 
 export const Route = createFileRoute('/progress/exercise/$exerciseId')({
@@ -29,7 +30,7 @@ function ExerciseProgressScreen() {
   if (progress === 'loading') {
     return (
       <main className="mx-auto max-w-md px-5 py-10 text-muted-foreground">
-        Loading Exercise progress…
+        {m.exerciseProgressLoading()}
       </main>
     );
   }
@@ -37,9 +38,9 @@ function ExerciseProgressScreen() {
   if (!progress) {
     return (
       <main className="mx-auto flex max-w-md flex-col gap-4 px-5 py-10">
-        <p className="text-muted-foreground">Exercise progress not found.</p>
+        <p className="text-muted-foreground">{m.exerciseProgressNotFound()}</p>
         <Link to="/progress" className="text-primary underline-offset-4 hover:underline">
-          Back to progress
+          {m.exerciseProgressBackLink()}
         </Link>
       </main>
     );
@@ -54,17 +55,17 @@ function ExerciseProgressScreen() {
       <header className="flex items-center gap-3">
         <Link
           to="/progress"
-          aria-label="Back to Exercise progress"
+          aria-label={m.exerciseProgressBackAria()}
           className="inline-flex size-9 shrink-0 items-center justify-center rounded-md hover:bg-accent"
         >
           <ArrowLeft className="size-5" />
         </Link>
         <div className="min-w-0">
           <h1 className="truncate text-xl font-extrabold tracking-tight">
-            {progress.exercise?.name ?? 'Unknown exercise'}
+            {progress.exercise?.name ?? m.commonUnknownExercise()}
           </h1>
           {!progress.exercise && (
-            <p className="text-xs text-muted-foreground">The Exercise definition is missing.</p>
+            <p className="text-xs text-muted-foreground">{m.exerciseProgressMissingDefinition()}</p>
           )}
         </div>
       </header>
@@ -72,7 +73,7 @@ function ExerciseProgressScreen() {
       {progress.units.length > 1 && (
         <div
           className="flex gap-1 rounded-xl border-2 border-[var(--pj-ink)] bg-secondary p-1"
-          aria-label="Weight unit"
+          aria-label={m.exerciseProgressWeightUnitAria()}
         >
           {progress.units.map((availableUnit) => (
             <button
@@ -95,10 +96,10 @@ function ExerciseProgressScreen() {
       <section aria-labelledby="best-set-history" className="flex flex-col gap-3">
         <div>
           <h2 id="best-set-history" className="font-pixel text-xs text-foreground">
-            Best Set history
+            {m.exerciseProgressBestSetTitle()}
           </h2>
           <p className="mt-1 text-xs font-medium text-muted-foreground">
-            Highest weight per Workout; ties use more reps. Showing {selectedUnit} only.
+            {m.exerciseProgressBestSetSubtitle({ unit: selectedUnit })}
           </p>
         </div>
 
@@ -110,9 +111,7 @@ function ExerciseProgressScreen() {
                 {points[0]!.bestSet.weight} {selectedUnit} × {points[0]!.bestSet.reps}
               </p>
               <p className="text-sm text-muted-foreground">{points[0]!.workout.date}</p>
-              <p className="mt-3 text-sm text-muted-foreground">
-                Log this exercise again to see a trend.
-              </p>
+              <p className="mt-3 text-sm text-muted-foreground">{m.progressLogAgainForTrend()}</p>
             </div>
           </div>
         ) : (
@@ -126,7 +125,7 @@ function ExerciseProgressScreen() {
 
       <section aria-labelledby="exact-history" className="flex flex-col gap-3">
         <h2 id="exact-history" className="font-pixel text-xs text-foreground">
-          Exact history
+          {m.exerciseProgressExactHistoryTitle()}
         </h2>
         <ol className="flex flex-col gap-3">
           {[...points].reverse().map((point) => (
@@ -140,7 +139,11 @@ function ExerciseProgressScreen() {
                   {point.workout.date}
                 </Link>
                 <p className="text-sm font-extrabold tabular-nums">
-                  Best: {point.bestSet.weight} {selectedUnit} × {point.bestSet.reps}
+                  {m.exerciseProgressBestPrefix({
+                    weight: point.bestSet.weight,
+                    unit: selectedUnit,
+                    reps: point.bestSet.reps,
+                  })}
                 </p>
               </div>
               <div className="mt-3 flex flex-col gap-3">
@@ -150,7 +153,7 @@ function ExerciseProgressScreen() {
                     className="rounded-lg border border-border/70 bg-[var(--pj-surface-soft)] p-3"
                   >
                     <h3 className="text-xs font-bold text-muted-foreground">
-                      Block {blockIndex + 1}
+                      {m.exerciseProgressBlockNumber({ number: blockIndex + 1 })}
                     </h3>
                     <ol className="mt-1 flex flex-col gap-1">
                       {block.sets.map((set, setIndex) => (

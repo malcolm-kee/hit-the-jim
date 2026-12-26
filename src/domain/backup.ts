@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { m } from '#/paraglide/messages.js';
+
 import { today } from './clock.ts';
 import type { RestTimerPreferences } from './rest-timer.ts';
 import {
@@ -125,7 +127,7 @@ function assertUniqueIds(tableName: string, rows: readonly { id: string }[]): Se
   const seen = new Set<string>();
   for (const row of rows) {
     if (seen.has(row.id)) {
-      throw new BackupValidationError(`Backup contains duplicate ${tableName} IDs.`);
+      throw new BackupValidationError(m.backupErrorDuplicateIds({ table: tableName }));
     }
     seen.add(row.id);
   }
@@ -140,46 +142,46 @@ export function validateBackup(input: unknown): HitTheJimBackup {
   if (input && typeof input === 'object' && !Array.isArray(input)) {
     const candidate = input as Record<string, unknown>;
     if (candidate.format !== BACKUP_FORMAT) {
-      throw new BackupValidationError('This file is not a Hit the Jim backup.');
+      throw new BackupValidationError(m.backupErrorNotBackup());
     }
     if (typeof candidate.version === 'number' && candidate.version > BACKUP_VERSION) {
-      throw new BackupValidationError('This backup was created by a newer version of Hit the Jim.');
+      throw new BackupValidationError(m.backupErrorNewerVersion());
     }
     if (candidate.version !== BACKUP_VERSION) {
-      throw new BackupValidationError('This backup version is not supported.');
+      throw new BackupValidationError(m.backupErrorUnsupportedVersion());
     }
   } else {
-    throw new BackupValidationError('This file is not a Hit the Jim backup.');
+    throw new BackupValidationError(m.backupErrorNotBackup());
   }
 
   const parsed = backupSchema.safeParse(input);
   if (!parsed.success) {
-    throw new BackupValidationError('This backup file is damaged or has an invalid format.');
+    throw new BackupValidationError(m.backupErrorDamaged());
   }
 
   const backup: HitTheJimBackup = parsed.data;
-  const workoutIds = assertUniqueIds('workout', backup.data.workouts);
-  const blockIds = assertUniqueIds('block', backup.data.blocks);
-  assertUniqueIds('set', backup.data.sets);
-  assertUniqueIds('exercise preference', backup.data.exercisePreferences);
-  assertUniqueIds('custom exercise', backup.data.exercises);
+  const workoutIds = assertUniqueIds(m.backupTableWorkout(), backup.data.workouts);
+  const blockIds = assertUniqueIds(m.backupTableBlock(), backup.data.blocks);
+  assertUniqueIds(m.backupTableSet(), backup.data.sets);
+  assertUniqueIds(m.backupTableExercisePreference(), backup.data.exercisePreferences);
+  assertUniqueIds(m.backupTableCustomExercise(), backup.data.exercises);
 
   const liveInProgressWorkouts = backup.data.workouts.filter(
     (w) => w.deletedAt === null && w.finishedAt === null,
   );
   if (liveInProgressWorkouts.length > 1) {
-    throw new BackupValidationError('Backup contains more than one in-progress workout.');
+    throw new BackupValidationError(m.backupErrorMultipleInProgress());
   }
 
   for (const block of backup.data.blocks) {
     if (!workoutIds.has(block.workoutId)) {
-      throw new BackupValidationError('Backup contains a block referencing a missing workout.');
+      throw new BackupValidationError(m.backupErrorMissingWorkout());
     }
   }
 
   for (const set of backup.data.sets) {
     if (!blockIds.has(set.blockId)) {
-      throw new BackupValidationError('Backup contains a set referencing a missing block.');
+      throw new BackupValidationError(m.backupErrorMissingBlock());
     }
   }
 
@@ -192,7 +194,7 @@ export function parseBackupJson(raw: string): HitTheJimBackup {
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw new BackupValidationError('Could not read file — it is not valid JSON.');
+    throw new BackupValidationError(m.backupErrorInvalidJson());
   }
   return validateBackup(parsed);
 }
