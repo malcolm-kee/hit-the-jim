@@ -105,6 +105,9 @@ describe('isWorkoutJimPose', () => {
     expect(isWorkoutJimPose('sit')).toBe(false);
     expect(isWorkoutJimPose('stretch')).toBe(false);
     expect(isWorkoutJimPose('stretch-pat')).toBe(false);
+    expect(isWorkoutJimPose('box')).toBe(false);
+    expect(isWorkoutJimPose('sploot')).toBe(false);
+    expect(isWorkoutJimPose('prowl')).toBe(false);
     expect(isWorkoutJimPose('flop')).toBe(false);
     expect(isWorkoutJimPose('doze')).toBe(false);
   });

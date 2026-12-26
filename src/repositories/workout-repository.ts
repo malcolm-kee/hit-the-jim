@@ -7,7 +7,7 @@ import {
   aggregateTrainingActivity,
   type TrainingActivityData,
 } from '#/domain/training-activity.ts';
-import type { Block, Exercise, Workout, WorkoutSet } from '#/domain/types.ts';
+import type { Block, Category, Exercise, Workout, WorkoutSet } from '#/domain/types.ts';
 import { resolveDefaultUnit } from '#/domain/unit.ts';
 import { setInputSchema, type SetInput } from '#/domain/validation.ts';
 
@@ -50,6 +50,14 @@ export interface WorkoutSummary {
   setCount: number;
 }
 
+/** Most recently finished Workout plus resolved Exercise categories from its live Blocks. */
+export interface LatestFinishedWorkout {
+  workout: Workout;
+  finishedAt: number;
+  /** Distinct resolved Exercise categories on live Blocks (unknown/unset categories omitted). */
+  categories: Category[];
+}
+
 /**
  * The one repository every domain read/write goes through (ADR 0001). Methods are
  * intent-named, not generic CRUD: sync-ready field stamping, fractional
@@ -62,6 +70,11 @@ export interface WorkoutSummary {
 export interface WorkoutRepository {
   /** The single in-progress Workout (the resume target), or undefined. */
   getActiveWorkout(): Promise<Workout | undefined>;
+  /**
+   * Most recently finished, non-tombstoned Workout along with the resolved Exercise
+   * categories of its live Blocks, or undefined if there is no finished history.
+   */
+  getLatestFinishedWorkout(): Promise<LatestFinishedWorkout | undefined>;
   /**
    * Finished Workouts for the history list, most recently finished first, each
    * with block/set counts. Excludes in-progress (`finishedAt == null`) and
@@ -149,6 +162,36 @@ export function createWorkoutRepository(db: HitTheJimDB): WorkoutRepository {
 
   return {
     getActiveWorkout,
+
+    async getLatestFinishedWorkout() {
+      let latest: (Workout & { finishedAt: number }) | undefined;
+      for (const workout of await db.workouts.toArray()) {
+        if (workout.finishedAt === null || workout.deletedAt !== null) continue;
+        if (!latest || workout.finishedAt > latest.finishedAt) {
+          latest = workout as Workout & { finishedAt: number };
+        }
+      }
+      if (!latest) return undefined;
+
+      const blocks = (await db.blocks.where('workoutId').equals(latest.id).toArray()).filter(
+        (b) => b.deletedAt === null,
+      );
+      const exercises = await resolveExercises(
+        db,
+        blocks.map((b) => b.exerciseId),
+      );
+      const categorySet = new Set<Category>();
+      for (const block of blocks) {
+        const category = exercises.get(block.exerciseId)?.category;
+        if (category) categorySet.add(category);
+      }
+
+      return {
+        workout: latest,
+        finishedAt: latest.finishedAt,
+        categories: [...categorySet],
+      };
+    },
 
     async listFinishedWorkouts() {
       // Tombstone filtering lives here (ADR 0001): every read excludes deleted rows.

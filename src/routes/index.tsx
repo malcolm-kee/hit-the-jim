@@ -11,6 +11,7 @@ import {
   JimLoveHearts,
 } from '#/components/jim-love-hearts.tsx';
 import { JimPerch } from '#/components/jim-perch.tsx';
+import { JimThoughtCloud } from '#/components/jim-thought-cloud.tsx';
 import { TrainingActivity } from '#/components/training-activity.tsx';
 import { Button } from '#/components/ui/button.tsx';
 import {
@@ -18,25 +19,38 @@ import {
   JIM_SPRITES,
   resolveExerciseJimPose,
 } from '#/domain/jim-sprites.ts';
+import { resolveHomeIdleJim } from '#/domain/jim-thoughts.ts';
+import { useHomeSubtitle } from '#/lib/use-home-subtitle.ts';
 import { progressRepository } from '#/repositories/progress-repository.ts';
 import { workoutRepository } from '#/repositories/workout-repository.ts';
 
 const STRETCH_PAT_MS = 1400;
 const MAX_ACTIVE_HEARTS = 12;
 
-async function loadHomeActiveSession() {
+async function loadHomeData() {
   if (typeof window === 'undefined') return 'loading' as const;
-  const workout = await workoutRepository.getActiveWorkout();
-  if (!workout) return null;
+  const [workout, latestFinished] = await Promise.all([
+    workoutRepository.getActiveWorkout(),
+    workoutRepository.getLatestFinishedWorkout(),
+  ]);
+  if (!workout) {
+    return {
+      activeSession: null,
+      latestFinished: latestFinished ?? null,
+    };
+  }
   const view = await workoutRepository.getWorkoutView(workout.id);
   return {
-    workout,
-    activeExercise: view ? findLastUndoneExercise(view.blocks) : null,
+    activeSession: {
+      workout,
+      activeExercise: view ? findLastUndoneExercise(view.blocks) : null,
+    },
+    latestFinished: latestFinished ?? null,
   };
 }
 
 export const Route = createFileRoute('/')({
-  loader: loadHomeActiveSession,
+  loader: loadHomeData,
   // Local IndexedDB reads take ~1ms; avoid reusing a stale pre-workout snapshot on return
   // so view transitions capture the exact current Jim pose on the first frame.
   gcTime: 0,
@@ -45,15 +59,26 @@ export const Route = createFileRoute('/')({
 
 function Home() {
   const navigate = useNavigate();
-  const initialActiveSession = Route.useLoaderData();
+  const initialHomeData = Route.useLoaderData();
   // 'loading' sentinel distinguishes "still reading" from "no in-progress workout".
-  const activeSession = useLiveQuery(loadHomeActiveSession, [], initialActiveSession);
+  const homeData = useLiveQuery(loadHomeData, [], initialHomeData);
+  const activeSession = homeData === 'loading' ? 'loading' : homeData.activeSession;
   const active =
     activeSession === 'loading' ? 'loading' : activeSession ? activeSession.workout : null;
   const activeJimPose =
     activeSession && activeSession !== 'loading' && activeSession.activeExercise
       ? resolveExerciseJimPose(activeSession.activeExercise)
       : 'sit';
+  const subtitle = useHomeSubtitle(
+    homeData === 'loading'
+      ? 'loading'
+      : {
+          activeWorkoutId: homeData.activeSession?.workout.id ?? null,
+          latestFinished: homeData.latestFinished,
+        },
+  );
+  const idleJim = resolveHomeIdleJim(subtitle.context);
+  const canPetJim = idleJim.pose === 'stretch';
   const [petting, setPetting] = useState(false);
   const [petCount, setPetCount] = useState(0);
   const [loveHearts, setLoveHearts] = useState<readonly JimLoveHeart[]>([]);
@@ -63,10 +88,10 @@ function Home() {
   const lastHeartAngleRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (active !== null || typeof window === 'undefined') return;
+    if (active !== null || idleJim.pose !== 'stretch' || typeof window === 'undefined') return;
     const preload = new window.Image();
     preload.src = JIM_SPRITES['stretch-pat'].frames[0];
-  }, [active]);
+  }, [active, idleJim.pose]);
 
   useEffect(() => {
     const heartTimers = heartTimersRef.current;
@@ -134,13 +159,11 @@ function Home() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-5 py-8">
-      <header className="flex flex-col gap-1">
+      <header className="flex flex-col gap-3">
         <h1 className="font-pixel text-[19px] leading-snug tracking-tight text-foreground">
           Hit the Jim
         </h1>
-        <p className="text-xs font-medium text-muted-foreground">
-          {active && active !== 'loading' ? 'Workout waiting for you.' : 'Ready when you are.'}
-        </p>
+        <JimThoughtCloud subtitle={subtitle} />
       </header>
 
       {active === 'loading' ? (
@@ -167,13 +190,19 @@ function Home() {
       ) : (
         <section className="relative mt-11">
           <JimPerch
-            pose={petting ? 'stretch-pat' : 'stretch'}
-            animate={petting}
-            reactionKey={petCount}
+            pose={canPetJim && petting ? 'stretch-pat' : idleJim.pose}
+            width={idleJim.width}
+            animate={canPetJim ? petting : Boolean(idleJim.animate)}
+            showZzz={idleJim.showZzz}
+            reactionKey={canPetJim ? petCount : undefined}
             align="right"
-            onClick={handlePetJim}
-            ariaLabel="Pet Jim"
-            overlay={<JimLoveHearts hearts={loveHearts} onHeartDone={removeLoveHeart} />}
+            onClick={canPetJim ? handlePetJim : undefined}
+            ariaLabel={canPetJim ? 'Pet Jim' : undefined}
+            overlay={
+              canPetJim ? (
+                <JimLoveHearts hearts={loveHearts} onHeartDone={removeLoveHeart} />
+              ) : undefined
+            }
             className="[view-transition-name:jim]"
           />
           <Button

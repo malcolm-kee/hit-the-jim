@@ -29,6 +29,9 @@ export type JimSurprisePose =
 export type JimPose =
   | 'stretch'
   | 'stretch-pat'
+  | 'box'
+  | 'sploot'
+  | 'prowl'
   | 'sit'
   | 'flop'
   | 'doze'
@@ -85,6 +88,36 @@ export const JIM_SPRITES: Readonly<Record<JimPose, JimSpriteSpec>> = {
     surfaceY: 0.96,
     displayWidth: 94,
     alt: 'A hand patting Jim the gym cat while stretching',
+  },
+  box: {
+    id: 'box',
+    frames: ['/jim/box.webp'],
+    frameWidth: 200,
+    frameHeight: 157,
+    fps: 0,
+    surfaceY: 0.98,
+    displayWidth: 84,
+    alt: 'Jim the gym cat sitting happily inside a cardboard box',
+  },
+  sploot: {
+    id: 'sploot',
+    frames: ['/jim/sploot.webp'],
+    frameWidth: 200,
+    frameHeight: 59,
+    fps: 0,
+    surfaceY: 0.93,
+    displayWidth: 108,
+    alt: 'Jim the gym cat melted flat in a full sploot',
+  },
+  prowl: {
+    id: 'prowl',
+    frames: ['/jim/prowl.webp'],
+    frameWidth: 200,
+    frameHeight: 170,
+    fps: 0,
+    surfaceY: 0.96,
+    displayWidth: 94,
+    alt: 'Jim the gym cat crouched wide-eyed on the prowl',
   },
   sit: {
     id: 'sit',

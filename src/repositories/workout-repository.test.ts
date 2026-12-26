@@ -259,6 +259,68 @@ describe('WorkoutRepository', () => {
     });
   });
 
+  describe('latest finished workout', () => {
+    it('returns undefined when there are no finished workouts (first-time or only active)', async () => {
+      expect(await repo.getLatestFinishedWorkout()).toBeUndefined();
+
+      await repo.startWorkout();
+      expect(await repo.getLatestFinishedWorkout()).toBeUndefined();
+    });
+
+    it('returns the most recently finished non-tombstoned workout and its live block categories', async () => {
+      const older = await repo.startWorkout();
+      await repo.addBlock(older.id, BENCH);
+      await repo.finishWorkout(older.id);
+      await db.workouts.update(older.id, { finishedAt: 1000 });
+
+      const latest = await repo.startWorkout();
+      await repo.addBlock(latest.id, SQUAT);
+      const removedBlock = await repo.addBlock(latest.id, BENCH);
+      await repo.removeBlock(removedBlock.id);
+      await repo.finishWorkout(latest.id);
+      await db.workouts.update(latest.id, { finishedAt: 2000 });
+
+      const deleted = await repo.startWorkout();
+      await repo.addBlock(deleted.id, BENCH);
+      await repo.finishWorkout(deleted.id);
+      await db.workouts.update(deleted.id, { finishedAt: 3000 });
+      await repo.deleteWorkout(deleted.id);
+
+      // In-progress workout must not shadow the latest finished workout.
+      await repo.startWorkout();
+
+      const result = await repo.getLatestFinishedWorkout();
+      expect(result?.workout.id).toBe(latest.id);
+      expect(result?.finishedAt).toBe(2000);
+      expect(result?.categories).toEqual(['legs']);
+    });
+
+    it('resolves custom exercise categories and omits unknown or uncategorized exercises', async () => {
+      const exerciseRepo = createExerciseRepository(db);
+      const customUncategorized = await exerciseRepo.createCustomExercise({ name: 'Sled Push' });
+      const customLegs = await exerciseRepo.createCustomExercise({
+        name: 'Belt Squat',
+        category: 'legs',
+      });
+
+      const first = await repo.startWorkout();
+      await repo.addBlock(first.id, customUncategorized.id);
+      await repo.addBlock(first.id, 'missing:exercise-id');
+      await repo.finishWorkout(first.id);
+      await db.workouts.update(first.id, { finishedAt: 1000 });
+
+      expect((await repo.getLatestFinishedWorkout())?.categories).toEqual([]);
+
+      const second = await repo.startWorkout();
+      await repo.addBlock(second.id, customLegs.id);
+      await repo.finishWorkout(second.id);
+      await db.workouts.update(second.id, { finishedAt: 2000 });
+      await exerciseRepo.archiveCustomExercise(customLegs.id);
+
+      expect((await repo.getLatestFinishedWorkout())?.categories).toEqual(['legs']);
+    });
+  });
+
   describe('training activity', () => {
     it('counts by Workout.date and excludes unfinished and tombstoned Workouts', async () => {
       const base: Omit<Workout, 'id' | 'date' | 'finishedAt' | 'deletedAt'> = {
