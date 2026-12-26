@@ -17,6 +17,7 @@ import {
 import { useEffect, useState } from 'react';
 
 import { CategoryIcon } from '#/components/category-icons.tsx';
+import { JimExerciseAvatar } from '#/components/jim-exercise-avatar.tsx';
 import { RestTimer, type SetLoggedEvent } from '#/components/rest-timer.tsx';
 import {
   AlertDialog,
@@ -318,89 +319,91 @@ function BlockCard({
           : 'pj-card flex flex-col gap-3 p-4'
       }
     >
-      <div className="flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg border-[1.5px] border-[var(--pj-ink)] bg-[var(--pj-teal-soft)] text-primary"
-          >
-            <CategoryIcon category={block.exercise?.category} className="size-5" />
-          </span>
-          <h2 className="min-w-0 flex-1 truncate font-extrabold">
-            {!showAppend && block.exercise ? (
-              <Link
-                to="/progress/exercise/$exerciseId"
-                params={{ exerciseId: block.block.exerciseId }}
-                className="underline-offset-4 hover:text-primary hover:underline"
-              >
-                {block.exercise.name}
-              </Link>
-            ) : (
-              (block.exercise?.name ?? 'Unknown exercise')
+      <div className="flex items-center gap-2.5">
+        <JimExerciseAvatar exercise={block.exercise ?? { id: block.block.exerciseId }} />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <div className="flex items-center gap-2">
+            <h2 className="min-w-0 flex-1 truncate font-extrabold">
+              {!showAppend && block.exercise ? (
+                <Link
+                  to="/progress/exercise/$exerciseId"
+                  params={{ exerciseId: block.block.exerciseId }}
+                  className="underline-offset-4 hover:text-primary hover:underline"
+                >
+                  {block.exercise.name}
+                </Link>
+              ) : (
+                (block.exercise?.name ?? 'Unknown exercise')
+              )}
+            </h2>
+            {block.done && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--pj-teal-soft)] px-2 py-0.5 text-xs font-bold text-primary">
+                <Check className="size-3.5" /> Done
+              </span>
             )}
-          </h2>
-          {block.done && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--pj-teal-soft)] px-2 py-0.5 text-xs font-bold text-primary">
-              <Check className="size-3.5" /> Done
-            </span>
+            {block.done ? (
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                aria-label={expanded ? 'Collapse exercise' : 'Expand exercise'}
+                aria-expanded={expanded}
+                onClick={() => setExpanded((open) => !open)}
+              >
+                {expanded ? <ChevronUp /> : <ChevronDown />}
+              </Button>
+            ) : (
+              showAppend && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="pj-btn-tactile h-7 bg-background px-2.5 text-xs font-extrabold"
+                  onClick={() => void handleDone()}
+                >
+                  <Check /> Done
+                </Button>
+              )
+            )}
+            {editing && (
+              <div className="flex items-center gap-1">
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label="Move exercise up"
+                  disabled={!canMoveUp}
+                  onClick={() => void workoutRepository.moveBlock(block.block.id, 'up')}
+                >
+                  <ChevronUp />
+                </Button>
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label="Move exercise down"
+                  disabled={!canMoveDown}
+                  onClick={() => void workoutRepository.moveBlock(block.block.id, 'down')}
+                >
+                  <ChevronDown />
+                </Button>
+                <Button
+                  size="icon-xs"
+                  variant="ghost"
+                  aria-label="Remove exercise"
+                  className="text-destructive hover:text-destructive"
+                  onClick={() => void workoutRepository.removeBlock(block.block.id)}
+                >
+                  <Trash2 />
+                </Button>
+              </div>
+            )}
+          </div>
+          {!detailsVisible && (
+            <p className="truncate text-xs font-semibold text-muted-foreground tabular-nums">
+              {setSummary}
+            </p>
           )}
         </div>
-        {block.done ? (
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            aria-label={expanded ? 'Collapse exercise' : 'Expand exercise'}
-            aria-expanded={expanded}
-            onClick={() => setExpanded((open) => !open)}
-          >
-            {expanded ? <ChevronUp /> : <ChevronDown />}
-          </Button>
-        ) : (
-          showAppend && (
-            <Button
-              size="sm"
-              variant="secondary"
-              className="pj-btn-tactile h-7 bg-background px-2.5 text-xs font-extrabold"
-              onClick={() => void handleDone()}
-            >
-              <Check /> Done
-            </Button>
-          )
-        )}
-        {editing && (
-          <div className="flex items-center gap-1">
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              aria-label="Move exercise up"
-              disabled={!canMoveUp}
-              onClick={() => void workoutRepository.moveBlock(block.block.id, 'up')}
-            >
-              <ChevronUp />
-            </Button>
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              aria-label="Move exercise down"
-              disabled={!canMoveDown}
-              onClick={() => void workoutRepository.moveBlock(block.block.id, 'down')}
-            >
-              <ChevronDown />
-            </Button>
-            <Button
-              size="icon-xs"
-              variant="ghost"
-              aria-label="Remove exercise"
-              className="text-destructive hover:text-destructive"
-              onClick={() => void workoutRepository.removeBlock(block.block.id)}
-            >
-              <Trash2 />
-            </Button>
-          </div>
-        )}
       </div>
 
-      {detailsVisible ? (
+      {detailsVisible && (
         <>
           <BlockReferences exerciseId={block.block.exerciseId} />
 
@@ -455,10 +458,6 @@ function BlockCard({
             />
           )}
         </>
-      ) : (
-        <p className="truncate pl-9 text-xs font-semibold text-muted-foreground tabular-nums">
-          {setSummary}
-        </p>
       )}
     </section>
   );
