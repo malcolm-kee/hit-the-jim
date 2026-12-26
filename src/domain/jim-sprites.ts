@@ -1,6 +1,6 @@
 import type { RestTimerMilestone } from '#/domain/rest-timer.ts';
 
-export type JimPose = 'stretch' | 'sit' | 'squat' | 'flop' | 'doze';
+export type JimPose = 'stretch' | 'stretch-pat' | 'sit' | 'squat' | 'flop' | 'doze';
 
 export interface JimSpriteSpec {
   readonly id: JimPose;
@@ -29,19 +29,29 @@ export const JIM_SPRITES: Readonly<Record<JimPose, JimSpriteSpec>> = {
     id: 'stretch',
     frames: ['/jim/stretch.webp'],
     frameWidth: 200,
-    frameHeight: 164,
+    frameHeight: 169,
     fps: 0,
-    surfaceY: 0.95,
+    surfaceY: 0.96,
     displayWidth: 94,
     alt: 'Jim the gym cat stretching',
+  },
+  'stretch-pat': {
+    id: 'stretch-pat',
+    frames: ['/jim/stretch-pat.webp'],
+    frameWidth: 200,
+    frameHeight: 169,
+    fps: 0,
+    surfaceY: 0.96,
+    displayWidth: 94,
+    alt: 'A hand patting Jim the gym cat while stretching',
   },
   sit: {
     id: 'sit',
     frames: ['/jim/sit.webp'],
     frameWidth: 160,
-    frameHeight: 163,
+    frameHeight: 162,
     fps: 0,
-    surfaceY: 0.9,
+    surfaceY: 0.94,
     displayWidth: 52,
     alt: 'Jim the gym cat sitting beside a dumbbell',
   },
@@ -51,7 +61,7 @@ export const JIM_SPRITES: Readonly<Record<JimPose, JimSpriteSpec>> = {
     frameWidth: 200,
     frameHeight: 140,
     fps: 0,
-    surfaceY: 0.94,
+    surfaceY: 0.93,
     displayWidth: 74,
     alt: 'Jim the gym cat attempting a barbell squat',
   },
@@ -59,7 +69,7 @@ export const JIM_SPRITES: Readonly<Record<JimPose, JimSpriteSpec>> = {
     id: 'flop',
     frames: ['/jim/flop-0.webp', '/jim/flop-1.webp'],
     frameWidth: 200,
-    frameHeight: 109,
+    frameHeight: 108,
     fps: 1.6,
     surfaceY: 0.96,
     displayWidth: 96,
@@ -69,9 +79,9 @@ export const JIM_SPRITES: Readonly<Record<JimPose, JimSpriteSpec>> = {
     id: 'doze',
     frames: ['/jim/doze-0.webp', '/jim/doze-1.webp'],
     frameWidth: 200,
-    frameHeight: 104,
+    frameHeight: 105,
     fps: 1.1,
-    surfaceY: 0.92,
+    surfaceY: 0.94,
     displayWidth: 92,
     alt: 'Jim the gym cat curled up asleep during a long rest',
   },

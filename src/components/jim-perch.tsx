@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useState } from 'react';
 
 import { JIM_SPRITES, type JimPose } from '#/domain/jim-sprites.ts';
 import { cn } from '#/lib/utils.ts';
@@ -15,6 +15,14 @@ export interface JimPerchProps {
   badge?: string | null;
   /** Displays stepped pixel `z Z` above Jim while sleeping. */
   showZzz?: boolean;
+  /** Optional click handler to make Jim interactive (e.g. tap-to-pet easter egg). */
+  onClick?: () => void;
+  /** Accessible label used when `onClick` makes Jim an interactive button. */
+  ariaLabel?: string;
+  /** Optional counter that replays one-shot CSS reactions (e.g. pat bounce) on repeated taps. */
+  reactionKey?: number;
+  /** Optional non-interactive visual overlay anchored to Jim's sprite box (e.g. floating hearts). */
+  overlay?: ReactNode;
   className?: string;
 }
 
@@ -33,6 +41,10 @@ export function JimPerch({
   width,
   badge,
   showZzz = false,
+  onClick,
+  ariaLabel,
+  reactionKey,
+  overlay,
   className,
 }: JimPerchProps) {
   const spec = JIM_SPRITES[pose];
@@ -55,28 +67,18 @@ export function JimPerch({
   const activeFrame = shouldLoopFrames ? frameIndex % spec.frames.length : 0;
   const renderedWidth = width ?? spec.displayWidth;
   const playSquatBounce = pose === 'squat' && animate && !reducedMotion;
+  const playPatBounce = pose === 'stretch-pat' && animate && !reducedMotion;
 
   const style = {
     width: `${renderedWidth}px`,
     '--jim-surface-y': spec.surfaceY,
   } as CSSProperties;
 
-  return (
-    <div
-      aria-hidden="true"
-      data-jim-pose={pose}
-      data-jim-frame={activeFrame}
-      data-jim-surface-y={spec.surfaceY}
-      style={style}
-      className={cn(
-        'jim-perch pointer-events-none absolute top-0 z-20 select-none',
-        align === 'left' ? 'left-4' : 'right-4',
-        className,
-      )}
-    >
+  const content = (
+    <>
       {spec.frames.map((src, index) => (
         <img
-          key={src}
+          key={playPatBounce && reactionKey !== undefined ? `${src}-${reactionKey}` : src}
           src={src}
           alt=""
           width={spec.frameWidth}
@@ -86,6 +88,7 @@ export function JimPerch({
             'jim-perch-img block h-auto w-full',
             index === activeFrame ? 'block' : 'hidden',
             playSquatBounce && 'jim-squat-rep',
+            playPatBounce && 'jim-pat-bounce',
           )}
         />
       ))}
@@ -107,6 +110,47 @@ export function JimPerch({
           z Z
         </span>
       )}
+
+      {overlay}
+    </>
+  );
+
+  const sharedClassName = cn(
+    'jim-perch absolute top-0 z-20 select-none',
+    align === 'left' ? 'left-4' : 'right-4',
+    onClick
+      ? 'pointer-events-auto cursor-pointer appearance-none rounded-md border-0 bg-transparent p-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+      : 'pointer-events-none',
+    className,
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={ariaLabel ?? spec.alt}
+        data-jim-pose={pose}
+        data-jim-frame={activeFrame}
+        data-jim-surface-y={spec.surfaceY}
+        style={style}
+        className={sharedClassName}
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      data-jim-pose={pose}
+      data-jim-frame={activeFrame}
+      data-jim-surface-y={spec.surfaceY}
+      style={style}
+      className={sharedClassName}
+    >
+      {content}
     </div>
   );
 }

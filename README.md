@@ -61,7 +61,8 @@ src/
                  progress-chart.tsx, ui/ (shadcn components)
 scripts/         build-sw.mjs (Workbox SW), fetch-fonts.mjs, app icons
 public/          manifest.webmanifest, icons, self-hosted fonts, jim/ sprites
-docs/            adr/ (architecture decisions), pwa-offline-verification.md
+docs/            adr/ (architecture decisions), jim/ (16-bit character sheet & anchors),
+                 pwa-offline-verification.md
 ```
 
 ## Architecture
@@ -81,15 +82,19 @@ verified.
 ## Jim sprites & surface baseline
 
 Jim (the calico gym cat) perches directly on UI borders via [`JimPerch`](src/components/jim-perch.tsx):
-on Home (`stretch` / `sit`), on the sticky `RestTimer` during workouts (`sit` idle →
+on Home (`stretch` with a tap-to-pet `stretch-pat` easter egg / `sit`), on the sticky `RestTimer` during workouts (`sit` idle →
 `squat` briefly when a Set is logged → 2-frame animated `flop` while resting → 2-frame
 animated `doze` at `3m+`/`5m+`), and on the Exercise Progress chart (`squat`).
 
 To keep new poses easy to drop in without hardcoded pixel offsets:
 
-- **Assets & offline caching:** Transparent pixel-art sprites live in `public/jim/*.webp`
-  and are precached by `scripts/build-sw.mjs`. Multi-frame animations (`flop-0/1`,
-  `doze-0/1`) share a union bounding box across frames so 2-frame playback never jitters.
+- **Assets & offline caching:** Transparent 16-bit pixel-art sprites live in
+  `public/jim/*.webp` (rendered with `image-rendering: pixelated`) and are precached by
+  `scripts/build-sw.mjs`. Multi-frame animations (`flop-0/1`, `doze-0/1`) share a union
+  bounding box across frames so 2-frame playback never jitters.
+- **Character sheet & future poses:** See [`docs/jim/CHARACTER_SHEET.md`](docs/jim/CHARACTER_SHEET.md)
+  for the master turnaround sheet, single-pose PNG anchors, 12-color palette, prompt
+  templates, and export checklist.
 - **Flat-shelf camera constraint:** Sprites are authored on a `0°` flat 2D horizontal
   ground plane (not 3/4 diagonal perspective) so front paws, belly, and rear legs meet
   the same horizontal border without floating limbs.
