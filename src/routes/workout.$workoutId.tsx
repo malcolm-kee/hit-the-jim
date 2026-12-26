@@ -18,6 +18,7 @@ import { useEffect, useState } from 'react';
 
 import { CategoryIcon } from '#/components/category-icons.tsx';
 import { JimExerciseAvatar } from '#/components/jim-exercise-avatar.tsx';
+import { JimSurpriseModal } from '#/components/jim-surprise-modal.tsx';
 import { RestTimer, type SetLoggedEvent } from '#/components/rest-timer.tsx';
 import {
   AlertDialog,
@@ -42,6 +43,7 @@ import {
 } from '#/components/ui/select.tsx';
 import { Textarea } from '#/components/ui/textarea.tsx';
 import { findLastUndoneExercise } from '#/domain/jim-sprites.ts';
+import { type JimSurprise, pickAndRememberJimSurprise } from '#/domain/jim-surprises.ts';
 import { clearRestTimerState } from '#/domain/rest-timer.ts';
 import { formatSetSummary } from '#/domain/set-summary.ts';
 import {
@@ -84,6 +86,7 @@ function WorkoutScreen() {
   // is the default for finished and in-progress workouts alike.
   const [editing, setEditing] = useState(false);
   const [setLoggedEvent, setSetLoggedEvent] = useState<SetLoggedEvent | null>(null);
+  const [completionSurprise, setCompletionSurprise] = useState<JimSurprise | null>(null);
   // 'loading' sentinel distinguishes "still reading" from "not found / deleted".
   const view = useLiveQuery(
     () => workoutRepository.getWorkoutView(workoutId),
@@ -128,8 +131,14 @@ function WorkoutScreen() {
   }
 
   async function handleFinish() {
+    if (completionSurprise) return;
     await workoutRepository.finishWorkout(workoutId);
     clearRestTimerState(workoutId);
+    setCompletionSurprise(pickAndRememberJimSurprise());
+  }
+
+  async function handleDismissSurprise() {
+    setCompletionSurprise(null);
     await navigate({ to: '/', viewTransition: true });
   }
 
@@ -265,6 +274,7 @@ function WorkoutScreen() {
           activeExercise={activeExercise}
         />
       )}
+      <JimSurpriseModal surprise={completionSurprise} onDismiss={handleDismissSurprise} />
     </main>
   );
 }

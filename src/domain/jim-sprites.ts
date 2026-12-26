@@ -15,7 +15,25 @@ export type JimExercisePose =
   | 'lying-tricep-extension'
   | 'seated-shoulder-press';
 
-export type JimPose = 'stretch' | 'stretch-pat' | 'sit' | 'flop' | 'doze' | JimExercisePose;
+export type JimSurprisePose =
+  | 'surprise-butt'
+  | 'surprise-tummy'
+  | 'surprise-blep'
+  | 'surprise-high-five'
+  | 'surprise-loaf'
+  | 'surprise-box'
+  | 'surprise-gift'
+  | 'surprise-biscuits'
+  | 'surprise-sploot';
+
+export type JimPose =
+  | 'stretch'
+  | 'stretch-pat'
+  | 'sit'
+  | 'flop'
+  | 'doze'
+  | JimExercisePose
+  | JimSurprisePose;
 
 /** Generic workout fallback pose used for exercises without a dedicated custom sprite. */
 export const DEFAULT_WORKOUT_JIM_POSE: JimExercisePose = 'squat';
@@ -227,6 +245,96 @@ export const JIM_SPRITES: Readonly<Record<JimPose, JimSpriteSpec>> = {
     surfaceY: 0.94,
     displayWidth: 92,
     alt: 'Jim the gym cat curled up asleep during a long rest',
+  },
+  'surprise-butt': {
+    id: 'surprise-butt',
+    frames: ['/jim/surprise-butt.webp'],
+    frameWidth: 200,
+    frameHeight: 207,
+    fps: 0,
+    surfaceY: 0.96,
+    displayWidth: 168,
+    alt: 'Jim the gym cat proudly raising his rump and tail while looking back with a smile',
+  },
+  'surprise-tummy': {
+    id: 'surprise-tummy',
+    frames: ['/jim/surprise-tummy.webp'],
+    frameWidth: 220,
+    frameHeight: 109,
+    fps: 0,
+    surfaceY: 0.95,
+    displayWidth: 196,
+    alt: 'Jim the gym cat rolled happily onto his back showing his fluffy tummy',
+  },
+  'surprise-blep': {
+    id: 'surprise-blep',
+    frames: ['/jim/surprise-blep.webp'],
+    frameWidth: 180,
+    frameHeight: 218,
+    fps: 0,
+    surfaceY: 0.96,
+    displayWidth: 152,
+    alt: 'Jim the gym cat tilting his head with a tiny pink blep tongue sticking out',
+  },
+  'surprise-high-five': {
+    id: 'surprise-high-five',
+    frames: ['/jim/surprise-high-five.webp'],
+    frameWidth: 180,
+    frameHeight: 199,
+    fps: 0,
+    surfaceY: 0.96,
+    displayWidth: 156,
+    alt: 'Jim the gym cat raising one paw to show his pink toe beans for a high five',
+  },
+  'surprise-loaf': {
+    id: 'surprise-loaf',
+    frames: ['/jim/surprise-loaf.webp'],
+    frameWidth: 200,
+    frameHeight: 135,
+    fps: 0,
+    surfaceY: 0.96,
+    displayWidth: 184,
+    alt: 'Jim the gym cat tucked into a perfect calico bread loaf with all paws hidden',
+  },
+  'surprise-box': {
+    id: 'surprise-box',
+    frames: ['/jim/surprise-box.webp'],
+    frameWidth: 200,
+    frameHeight: 202,
+    fps: 0,
+    surfaceY: 0.96,
+    displayWidth: 168,
+    alt: 'Jim the gym cat squeezed snugly inside a tiny cardboard box',
+  },
+  'surprise-gift': {
+    id: 'surprise-gift',
+    frames: ['/jim/surprise-gift.webp'],
+    frameWidth: 180,
+    frameHeight: 192,
+    fps: 0,
+    surfaceY: 0.96,
+    displayWidth: 156,
+    alt: 'Jim the gym cat sitting proudly with a tiny plush toy mouse gift in his mouth',
+  },
+  'surprise-biscuits': {
+    id: 'surprise-biscuits',
+    frames: ['/jim/surprise-biscuits-0.webp', '/jim/surprise-biscuits-1.webp'],
+    frameWidth: 200,
+    frameHeight: 186,
+    fps: 2.4,
+    surfaceY: 0.96,
+    displayWidth: 176,
+    alt: 'Jim the gym cat happily making biscuits on a folded blue gym towel',
+  },
+  'surprise-sploot': {
+    id: 'surprise-sploot',
+    frames: ['/jim/surprise-sploot.webp'],
+    frameWidth: 220,
+    frameHeight: 136,
+    fps: 0,
+    surfaceY: 0.95,
+    displayWidth: 196,
+    alt: 'Jim the gym cat sprawled flat in a full froggy sploot showing his back toe beans',
   },
 };
 
