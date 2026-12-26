@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { RestTimer } from '#/components/rest-timer.tsx';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,6 +47,7 @@ import {
   SelectValue,
 } from '#/components/ui/select.tsx';
 import { Textarea } from '#/components/ui/textarea.tsx';
+import { clearRestTimerState } from '#/domain/rest-timer.ts';
 import { formatSetSummary } from '#/domain/set-summary.ts';
 import {
   CATEGORIES,
@@ -116,16 +118,20 @@ function WorkoutScreen() {
 
   async function handleFinish() {
     await workoutRepository.finishWorkout(workoutId);
+    clearRestTimerState(workoutId);
     await navigate({ to: '/' });
   }
 
   async function handleDelete() {
     await workoutRepository.deleteWorkout(workoutId);
+    clearRestTimerState(workoutId);
     await navigate({ to: '/' });
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-5 py-6">
+    <main
+      className={`mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-5 pt-6 ${finished ? 'pb-6' : 'pb-28'}`}
+    >
       <header className="flex items-center justify-between gap-3">
         <Link
           to="/"
@@ -238,6 +244,7 @@ function WorkoutScreen() {
           </AlertDialogContent>
         </AlertDialog>
       )}
+      {!finished && <RestTimer key={workoutId} workoutId={workoutId} />}
     </main>
   );
 }
