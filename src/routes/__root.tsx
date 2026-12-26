@@ -79,7 +79,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       },
       {
         rel: 'apple-touch-icon',
-        href: '/apple-touch-icon.png',
+        href: '/apple-touch-icon.png?v=2',
       },
       // Unlike browsers that synthesize a launch screen from the web manifest,
       // iOS requires an explicit image matching the device's CSS dimensions and
@@ -101,7 +101,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         [440, 956, 3],
       ].map(([width, height, scale]) => ({
         rel: 'apple-touch-startup-image',
-        href: `/splash-${width * scale}x${height * scale}.png`,
+        href: `/splash-${width * scale}x${height * scale}.png?v=2`,
         media: `(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${scale}) and (orientation: portrait)`,
       })),
     ],

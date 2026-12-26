@@ -32,8 +32,8 @@ grep -o 'createHandlerBoundToURL("/_shell.html")' dist/client/sw.js  # navigatio
 4. DevTools → **Network → throttling → Offline**.
 5. **Reload** (a normal reload, not "Empty cache and hard reload"). The app shell must render and the workout you logged must still show — both from cache + IndexedDB. Confirm in the Network panel that requests are served **(from ServiceWorker)** with no failures.
 6. Navigate to a deep link (e.g. the `/workout/<id>` URL) and reload while still offline — it must also load (the SW serves `_shell.html`, the router renders the route).
-7. **Install**: with network back, the browser offers "Install" (or the address-bar install icon). Installed app launches standalone with the dumbbell icon and title.
-8. **iPhone launch screen**: remove any previously installed Home Screen copy, add the site to the Home Screen again in Safari, force-close it, then launch it. The pale-green screen with the centered dumbbell mark should appear before the app shell.
+7. **Install**: with network back, the browser offers "Install" (or the address-bar install icon). Installed app launches standalone with the Jim icon and title.
+8. **iPhone launch screen**: remove any previously installed Home Screen copy, add the site to the Home Screen again in Safari, force-close it, then launch it. The warm cream screen with centered Jim should appear before the app shell.
 
 ## How this was verified
 
