@@ -7,6 +7,11 @@ import { workoutRepository } from '#/repositories/workout-repository.ts';
 
 const MAX_VISIBLE_SEGMENTS = 7;
 
+const CAT_FOOD_CAN_SRC = '/jim/cat-food-can.webp';
+const CAT_FOOD_CAN_CURRENT_SRC = '/jim/cat-food-can-current.webp';
+const CAT_FOOD_CAN_WIDTH = 24;
+const CAT_FOOD_CAN_HEIGHT = 15;
+
 const shortDateFormatter = new Intl.DateTimeFormat(undefined, {
   month: 'short',
   day: 'numeric',
@@ -87,7 +92,7 @@ export function TrainingActivity() {
   );
 }
 
-function ActivityBar({ week }: { week: TrainingActivityWeek }) {
+export function ActivityBar({ week }: { week: TrainingActivityWeek }) {
   const segmentCount = Math.min(week.workoutCount, MAX_VISIBLE_SEGMENTS);
   const startDate = calendarDate(week.weekStart);
   const endDate = calendarDate(week.weekEnd);
@@ -112,16 +117,23 @@ function ActivityBar({ week }: { week: TrainingActivityWeek }) {
         <span aria-hidden="true" className="h-[11px]" />
       )}
 
-      <div aria-hidden="true" className="flex w-full max-w-[22px] flex-col-reverse gap-[2.5px]">
+      <div
+        aria-hidden="true"
+        className="flex w-full max-w-[24px] flex-col-reverse [&>img:not(:first-child)]:-mb-px"
+      >
         {segmentCount === 0 ? (
           <div className="h-[3px] rounded-[2px] bg-border" />
         ) : (
           Array.from({ length: segmentCount }, (_, idx) => (
-            <div
+            <img
               key={idx}
-              className={`h-[13px] rounded-[2px] ${
-                week.isCurrent ? 'bg-[var(--pj-teal)]' : 'bg-[var(--pj-teal-mid)]'
-              }`}
+              src={week.isCurrent ? CAT_FOOD_CAN_CURRENT_SRC : CAT_FOOD_CAN_SRC}
+              alt=""
+              width={CAT_FOOD_CAN_WIDTH}
+              height={CAT_FOOD_CAN_HEIGHT}
+              decoding="async"
+              draggable={false}
+              className="jim-avatar-img block h-auto w-full select-none"
             />
           ))
         )}
