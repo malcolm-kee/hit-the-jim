@@ -202,14 +202,20 @@ body {
     sans-serif;
 }
 
-/* Press Start 2P covers Latin only; give CJK headings a crisp bold sans fallback
-   while keeping Latin brand text ("Hit the Jim") in the pixel font. */
-:lang(zh) .font-pixel {
+/* Press Start 2P covers Latin only; use Ark Pixel 12px in Chinese so CJK and
+   embedded Latin ("Jim") share one unified 16-bit pixel style. Pure-Latin brand
+   elements (e.g. "Hit the Jim" logo) set lang="en" to keep Press Start 2P.
+   A crisp horizontal half-pixel double-strike gives Ark Pixel 12px chunky 16-bit
+   heading weight without blurry faux-bold synthesis. */
+.font-pixel:lang(zh) {
   font-family:
-    'Press Start 2P', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', ui-sans-serif,
+    'Ark Pixel 12px', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', ui-sans-serif,
     system-ui, sans-serif;
-  font-weight: 800;
+  font-weight: 400;
+  font-synthesis-weight: none;
   letter-spacing: 0.02em;
+  word-spacing: -0.1em;
+  text-shadow: 0.55px 0 0 currentColor;
 }
 
 .pj-card {
@@ -325,6 +331,43 @@ body {
   }
 }
 
+@keyframes jim-edge-peek-clip {
+  0%,
+  93% {
+    clip-path: inset(-28px 0px -28px -28px);
+  }
+  100% {
+    clip-path: inset(-28px -28px -28px -28px);
+  }
+}
+
+@keyframes jim-edge-peek {
+  0% {
+    transform: translate3d(calc(100% + 8px), 0, 0) rotate(0deg);
+    animation-timing-function: cubic-bezier(0.25, 0.8, 0.35, 1);
+  }
+  /* Shy first half-peek: ears and one eye creep out to check if it's safe */
+  30% {
+    transform: translate3d(42%, 1px, 0) rotate(-6deg);
+    animation-timing-function: ease-in-out;
+  }
+  /* Tiny hesitant pause with a subtle curious tilt */
+  48% {
+    transform: translate3d(39%, 0, 0) rotate(-7.5deg);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  /* Gently comes the rest of the way out, still tilting curiously */
+  76% {
+    transform: translate3d(0, 0, 0) rotate(-8.5deg);
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  /* Softly straightens head before paws appear around the border */
+  93%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
 @keyframes jim-love-travel {
   0% {
     transform: translate3d(var(--love-start-x, 0px), var(--love-start-y, 0px), 0) scale(0.45);
@@ -385,6 +428,15 @@ body {
 
 .jim-pat-bounce {
   animation: jim-pat-bounce 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.jim-edge-peek-clip {
+  animation: jim-edge-peek-clip 1550ms linear var(--jim-peek-delay, 1s) both;
+}
+
+.jim-edge-peek {
+  transform-origin: 92% 78%;
+  animation: jim-edge-peek 1550ms var(--jim-peek-delay, 1s) both;
 }
 
 .jim-zzz-step {
@@ -625,6 +677,8 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .jim-squat-rep,
   .jim-pat-bounce,
+  .jim-edge-peek,
+  .jim-edge-peek-clip,
   .jim-zzz-step,
   .jim-react-stage-shake,
   .jim-react-scratches-in,

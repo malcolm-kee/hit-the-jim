@@ -13,7 +13,7 @@
     "generate:splash": "node scripts/generate-splash-screens.mjs",
     "generate-routes": "tsr generate",
     "build": "vite build && node scripts/build-sw.mjs",
-    "build:zh": "VITE_LOCALE=zh vite build && node scripts/build-sw.mjs",
+    "build:zh": "VITE_LOCALE=zh vite build && VITE_LOCALE=zh node scripts/build-sw.mjs",
     "build:sw": "node scripts/build-sw.mjs",
     "preview": "vite preview",
     "test": "vitest run",

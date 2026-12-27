@@ -5,6 +5,7 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
 import { useEffect } from 'react';
 
 import { getHtmlLang } from '#/lib/locale.ts';
+import { ensurePwaInstallEventListeners } from '#/lib/pwa-install.ts';
 import { m } from '#/paraglide/messages.js';
 
 import TanStackQueryDevtools from '../integrations/tanstack-query/devtools';
@@ -133,6 +134,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 // skipped (no prior controller) to avoid a spurious reload on first visit.
 function PwaRegister() {
   useEffect(() => {
+    ensurePwaInstallEventListeners();
     if (import.meta.env.DEV) return; // SW is a production-build artifact
     if (!('serviceWorker' in navigator)) return;
 

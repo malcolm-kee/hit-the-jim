@@ -33,6 +33,7 @@ export type JimPose =
   | 'sploot'
   | 'prowl'
   | 'sit'
+  | 'peek'
   | 'flop'
   | 'doze'
   | 'surprise-blep-tuck'
@@ -131,6 +132,16 @@ export const JIM_SPRITES: Readonly<Record<JimPose, JimSpriteSpec>> = {
     surfaceY: 0.94,
     displayWidth: 52,
     alt: 'Jim the gym cat sitting beside a dumbbell',
+  },
+  peek: {
+    id: 'peek',
+    frames: ['/jim/peek.webp'],
+    frameWidth: 160,
+    frameHeight: 216,
+    fps: 0,
+    surfaceY: 0.96,
+    displayWidth: 72,
+    alt: 'Jim the gym cat peeking curiously around the edge',
   },
   squat: {
     id: 'squat',

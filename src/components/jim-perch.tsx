@@ -102,6 +102,7 @@ export function JimPerch({
 
       {showZzz && (
         <span
+          lang="en"
           className={cn(
             'font-pixel absolute -top-2 -right-6 text-[9px] leading-none whitespace-nowrap text-amber-900 dark:text-amber-200',
             animate && !reducedMotion && 'jim-zzz-step',

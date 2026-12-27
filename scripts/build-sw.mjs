@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import { generateSW } from 'workbox-build';
 
 const GLOB_DIR = 'dist/client';
+const IS_ZH_BUILD = process.env.VITE_LOCALE === 'zh';
 
 const { count, size, warnings, filePaths } = await generateSW({
   globDirectory: GLOB_DIR,
@@ -14,6 +15,8 @@ const { count, size, warnings, filePaths } = await generateSW({
   // self-hosted fonts, sprites, icons and the manifest. (The app is local-first — all
   // workout data lives in IndexedDB — so there is nothing else to runtime-cache.)
   globPatterns: ['**/*.{js,css,html,woff2,png,webp,svg,ico,webmanifest}'],
+  // Only precache the CJK pixel font in Chinese builds so English installs stay lean.
+  globIgnores: IS_ZH_BUILD ? [] : ['fonts/ark-pixel-*'],
   swDest: resolve(GLOB_DIR, 'sw.js'),
   // Offline deep-links: serve the prerendered SPA shell for any navigation, then
   // the client router renders the route from IndexedDB.

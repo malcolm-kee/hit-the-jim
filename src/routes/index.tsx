@@ -8,6 +8,7 @@ import { JimLoveHearts } from '#/components/jim-love-hearts.tsx';
 import { JimPerch } from '#/components/jim-perch.tsx';
 import { HomeAftermathPropView } from '#/components/jim-surprise-art.tsx';
 import { JimThoughtCloud } from '#/components/jim-thought-cloud.tsx';
+import { PwaInstallCard } from '#/components/pwa-install-card.tsx';
 import { TrainingActivity } from '#/components/training-activity.tsx';
 import { Button } from '#/components/ui/button.tsx';
 import { findLastUndoneExercise, resolveExerciseJimPose } from '#/domain/jim-sprites.ts';
@@ -124,7 +125,10 @@ function Home() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-5 py-8">
       <header className="flex flex-col gap-3">
-        <h1 className="font-pixel text-[19px] leading-snug tracking-tight text-foreground">
+        <h1
+          lang="en"
+          className="font-pixel text-[19px] leading-snug tracking-tight text-foreground"
+        >
           {m.appName()}
         </h1>
         <JimThoughtCloud subtitle={subtitle} />
@@ -186,6 +190,8 @@ function Home() {
       <TrainingActivity />
 
       <PopularExercises />
+
+      <PwaInstallCard />
 
       <DataBackupControls />
     </main>
