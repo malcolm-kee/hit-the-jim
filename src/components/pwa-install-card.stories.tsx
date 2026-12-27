@@ -31,7 +31,7 @@ function StoryCardWrapper({
   }
 
   return (
-    <div className="mx-auto flex max-w-[375px] flex-col gap-4 rounded-2xl border border-border/80 bg-background px-5 py-6">
+    <div className="mx-auto flex max-w-[375px] flex-col gap-4 overflow-x-clip rounded-2xl border border-border/80 bg-background px-5 py-6">
       <PwaInstallCardView
         platform={platform}
         canPromptNatively={canPromptNatively}
