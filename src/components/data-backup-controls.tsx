@@ -161,7 +161,7 @@ export function DataBackupControls({
   const busy = exporting || importing;
 
   return (
-    <footer className="mt-auto flex flex-col items-center gap-1.5 pt-4">
+    <div className="flex flex-col items-center gap-1.5">
       <div className="flex items-center justify-center gap-3">
         <Button
           type="button"
@@ -272,6 +272,6 @@ export function DataBackupControls({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </footer>
+    </div>
   );
 }

@@ -8,6 +8,7 @@ import { JimLoveHearts } from '#/components/jim-love-hearts.tsx';
 import { JimPerch } from '#/components/jim-perch.tsx';
 import { HomeAftermathPropView } from '#/components/jim-surprise-art.tsx';
 import { JimThoughtCloud } from '#/components/jim-thought-cloud.tsx';
+import { LanguageSwitchLink } from '#/components/language-switch-link.tsx';
 import { PwaInstallCard } from '#/components/pwa-install-card.tsx';
 import { TrainingActivity } from '#/components/training-activity.tsx';
 import { Button } from '#/components/ui/button.tsx';
@@ -193,7 +194,10 @@ function Home() {
 
       <PwaInstallCard />
 
-      <DataBackupControls />
+      <footer className="mt-auto flex flex-col items-center gap-1 pt-4">
+        <DataBackupControls />
+        <LanguageSwitchLink />
+      </footer>
     </main>
   );
 }

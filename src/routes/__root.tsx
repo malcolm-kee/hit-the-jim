@@ -4,7 +4,7 @@ import { HeadContent, Scripts, createRootRouteWithContext, Link } from '@tanstac
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools';
 import { useEffect } from 'react';
 
-import { getHtmlLang } from '#/lib/locale.ts';
+import { ALTERNATE_LOCALE_HEAD_LINKS, getHtmlLang } from '#/lib/locale.ts';
 import { ensurePwaInstallEventListeners } from '#/lib/pwa-install.ts';
 import { m } from '#/paraglide/messages.js';
 
@@ -64,6 +64,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
           rel: 'stylesheet',
           href: appCss,
         },
+        ...ALTERNATE_LOCALE_HEAD_LINKS.map((link) => ({ ...link })),
         // PWA install + icons. The manifest is a hand-authored static file in
         // public/; the service worker is built post-build by scripts/build-sw.mjs
         // (see docs/adr/0002).

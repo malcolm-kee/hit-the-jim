@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { JimSurpriseModal } from '#/components/jim-surprise-modal.tsx';
+import { LanguageSwitchLink } from '#/components/language-switch-link.tsx';
 import { RestTimer } from '#/components/rest-timer.tsx';
 import { ActivityBar } from '#/components/training-activity.tsx';
 import { parseBackupJson } from '#/domain/backup.ts';
@@ -11,7 +12,11 @@ import { selectHomeSubtitle } from '#/domain/jim-thoughts.ts';
 import { formatSetSummary } from '#/domain/set-summary.ts';
 import { formatWorkoutCount } from '#/domain/training-activity.ts';
 import { setInputSchema } from '#/domain/validation.ts';
-import { compareLocalizedStrings, getCategoryLabel } from '#/lib/locale.ts';
+import {
+  ALTERNATE_LOCALE_HEAD_LINKS,
+  compareLocalizedStrings,
+  getCategoryLabel,
+} from '#/lib/locale.ts';
 import { baseLocale, setLocale } from '#/paraglide/runtime.js';
 import { type ExerciseListItem, filterCatalog } from '#/repositories/exercise-repository.ts';
 
@@ -133,5 +138,31 @@ describe('paraglide i18n', () => {
     render(<JimSurpriseModal surprise={JIM_SURPRISES[0]} onClose={() => {}} />);
     expect(screen.getByText('训练完成！')).toBeTruthy();
     expect(screen.getByText('至高荣誉')).toBeTruthy();
+  });
+
+  it('links to the Chinese version in English and the English version in Chinese', () => {
+    render(<LanguageSwitchLink />);
+    const zhLink = screen.getByRole('link', { name: '中文版' });
+    expect(zhLink.getAttribute('href')).toBe('https://hit-the-jim-zh.netlify.app/');
+    expect(zhLink.getAttribute('hreflang')).toBe('zh-Hans');
+    expect(zhLink.getAttribute('lang')).toBe('zh-Hans');
+    expect(zhLink.getAttribute('rel')).toBe('alternate');
+
+    cleanup();
+    setLocale('zh', { reload: false });
+    render(<LanguageSwitchLink />);
+    const enLink = screen.getByRole('link', { name: 'English' });
+    expect(enLink.getAttribute('href')).toBe('https://hit-the-jim.netlify.app/');
+    expect(enLink.getAttribute('hreflang')).toBe('en');
+    expect(enLink.getAttribute('lang')).toBe('en');
+    expect(enLink.getAttribute('rel')).toBe('alternate');
+  });
+
+  it('exposes alternate hreflang head links for English, Chinese, and x-default', () => {
+    expect(ALTERNATE_LOCALE_HEAD_LINKS).toEqual([
+      { rel: 'alternate', hrefLang: 'en', href: 'https://hit-the-jim.netlify.app/' },
+      { rel: 'alternate', hrefLang: 'zh-Hans', href: 'https://hit-the-jim-zh.netlify.app/' },
+      { rel: 'alternate', hrefLang: 'x-default', href: 'https://hit-the-jim.netlify.app/' },
+    ]);
   });
 });
